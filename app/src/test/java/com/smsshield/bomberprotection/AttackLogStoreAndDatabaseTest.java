@@ -2,6 +2,7 @@ package com.smsshield.bomberprotection;
 
 import android.content.Context;
 
+import androidx.room.Room;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.sqlite.db.SupportSQLiteOpenHelper;
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory;
@@ -23,6 +24,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
@@ -48,7 +50,7 @@ public class AttackLogStoreAndDatabaseTest {
     }
 
     @Test
-    public void migration1To2_preservesExistingLogsAndCreatesNewTables() {
+    public void migration6To7_opensLegacyDatabaseAndPreservesExistingRows() {
         SupportSQLiteOpenHelper.Configuration config = SupportSQLiteOpenHelper.Configuration.builder(context)
             .name("migration_test.db")
             .callback(new SupportSQLiteOpenHelper.Callback(1) {
@@ -64,44 +66,33 @@ public class AttackLogStoreAndDatabaseTest {
             })
             .build();
 
-        try (SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(config)) {
-            SupportSQLiteDatabase db = helper.getWritableDatabase();
-            ShieldDatabase.MIGRATION_1_2.migrate(db);
-
-            try (android.database.Cursor c = db.query("SELECT sender, campaignId FROM attack_logs")) {
-                assertTrue(c.moveToFirst());
-                assertEquals("VM-TEST", c.getString(0));
-                assertEquals("", c.getString(1));
-            }
-            try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('sender_cluster_reputation','campaign_fingerprint')")) {
-                assertEquals(2, c.getCount());
-            }
-
-            ShieldDatabase.MIGRATION_2_3.migrate(db);
-            try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('engine_state','recent_events','delivery_records')")) {
-                assertEquals(3, c.getCount());
+        try {
+            try (SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(config)) {
+                SupportSQLiteDatabase db = helper.getWritableDatabase();
+                ShieldDatabase.MIGRATION_1_2.migrate(db);
+                ShieldDatabase.MIGRATION_2_3.migrate(db);
+                ShieldDatabase.MIGRATION_3_4.migrate(db);
+                ShieldDatabase.MIGRATION_4_5.migrate(db);
+                ShieldDatabase.MIGRATION_5_6.migrate(db);
+                db.execSQL("INSERT INTO behavioral_baselines VALUES ('slot_0', 5, 1.0, 0.5, 1000)");
+                db.setVersion(6);
             }
 
-            ShieldDatabase.MIGRATION_3_4.migrate(db);
-            try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name = 'call_events'")) {
-                assertEquals(1, c.getCount());
-            }
+            ShieldDatabase migrated = Room.databaseBuilder(context, ShieldDatabase.class, "migration_test.db")
+                .addMigrations(ShieldDatabase.MIGRATION_6_7)
+                .build();
+            try {
+                AttackLogEntity log = migrated.attackLogDao().all().get(0);
+                assertEquals("VM-TEST", log.sender);
+                assertEquals("1234 OTP", log.body);
+                assertEquals("", log.campaignId);
 
-            ShieldDatabase.MIGRATION_4_5.migrate(db);
-            try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name = 'behavioral_baselines'")) {
-                assertEquals(1, c.getCount());
-            }
-
-            ShieldDatabase.MIGRATION_5_6.migrate(db);
-            try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name = 'protection_incidents'")) {
-                assertEquals(1, c.getCount());
-            }
-
-            db.execSQL("INSERT INTO behavioral_baselines VALUES ('slot_0', 5, 1.0, 0.5, 1000)");
-            ShieldDatabase.MIGRATION_6_7.migrate(db);
-            try (android.database.Cursor c = db.query("SELECT calmRatesJson FROM behavioral_baselines WHERE simContext = 'slot_0'")) {
-                assertTrue(c.moveToFirst());
-                assertEquals("[]", c.getString(0));
+                BehavioralBaselineEntity baseline = migrated.behavioralBaselineDao().bySim("slot_0");
+                assertNotNull(baseline);
+                assertEquals(5, baseline.sampleCount);
+                assertEquals("[]", baseline.calmRatesJson);
+            } finally {
+                migrated.close();
             }
         } finally {
             context.deleteDatabase("migration_test.db");
