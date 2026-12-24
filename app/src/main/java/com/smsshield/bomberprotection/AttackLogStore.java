@@ -2,9 +2,12 @@ package com.smsshield.bomberprotection;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.provider.Telephony;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
 
 import com.smsshield.core.config.DetectionConfig;
 import com.smsshield.core.forensics.SensitiveDataRedactor;
@@ -278,11 +281,24 @@ public final class AttackLogStore {
     }
 
     private static File exportDir(Context context) {
-        File dir = new File(context.getExternalFilesDir(null), "exports");
+        File dir = new File(context.getFilesDir(), "exports");
         if (!dir.exists()) {
             dir.mkdirs();
         }
         return dir;
+    }
+
+    public static Intent createExportShareIntent(Context context, File file, String mimeType) {
+        Uri uri = FileProvider.getUriForFile(
+            context,
+            context.getPackageName() + ".fileprovider",
+            file
+        );
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType(mimeType);
+        intent.putExtra(Intent.EXTRA_STREAM, uri);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return intent;
     }
 
     private static void writeText(File file, @NonNull String text) throws IOException {
