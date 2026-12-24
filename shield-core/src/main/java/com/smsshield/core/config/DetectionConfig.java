@@ -12,6 +12,7 @@ public final class DetectionConfig {
     public final long window120sMs;
     public final long otpSelectionWindowMs;
     public final long protectedLateOverrideWindowMs;
+    public final long recoveryWindowMs;
 
     public final int suspiciousLimit60s;
     public final int attackLimit120s;
@@ -39,6 +40,7 @@ public final class DetectionConfig {
         this.window120sMs = 120_000L;
         this.otpSelectionWindowMs = 120_000L;
         this.protectedLateOverrideWindowMs = 60_000L;
+        this.recoveryWindowMs = 120_000L;
 
         this.suspiciousLimit60s = 6;
         this.attackLimit120s = 10;

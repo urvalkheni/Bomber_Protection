@@ -15,8 +15,15 @@ import com.smsshield.core.model.ShieldDecision;
 import com.smsshield.core.model.SmsEvent;
 import com.smsshield.core.ports.CampaignRepository;
 import com.smsshield.core.ports.ReputationRepository;
+import com.smsshield.core.ports.StateRepository;
 import com.smsshield.core.ports.TrustContextPort;
+import com.smsshield.core.state.EngineStateSnapshot;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -33,7 +40,8 @@ public final class ShieldEngine {
         NORMAL,
         SUSPICIOUS,
         ATTACK,
-        LOCKDOWN
+        LOCKDOWN,
+        RECOVERY
     }
 
     public enum Action {
@@ -105,7 +113,8 @@ public final class ShieldEngine {
             new SmsEvent(sender, body, simContext, nowMs),
             new AndroidTrustContextPort(appContext),
             new AndroidReputationRepository(appContext),
-            new AndroidCampaignRepository(appContext)
+            new AndroidCampaignRepository(appContext),
+            new AndroidStateRepository(appContext)
         );
         return toAndroidDecision(coreDecision);
     }
@@ -372,6 +381,120 @@ public final class ShieldEngine {
                 entity.topCluster = cluster;
             }
             dao.upsert(entity);
+        }
+    }
+
+    private static final class AndroidStateRepository implements StateRepository {
+        private final Context context;
+
+        AndroidStateRepository(Context context) {
+            this.context = context;
+        }
+
+        @Override
+        public EngineStateSnapshot loadState() {
+            ShieldDatabase db = ShieldDatabase.get(context);
+            EngineStateEntity stateEntity = db.engineStateDao().get();
+            if (stateEntity == null) {
+                return null;
+            }
+
+            long sinceMs = Math.max(0L, stateEntity.lastUpdatedMs - 120_000L);
+            List<RecentEventEntity> recentEntities = db.recentEventDao().recentSince(sinceMs, 200);
+            List<EngineStateSnapshot.RecentEventRecord> recentRecords = new ArrayList<>();
+            for (RecentEventEntity item : recentEntities) {
+                recentRecords.add(new EngineStateSnapshot.RecentEventRecord(
+                    item.sender, item.cluster, item.otpGroupKey, item.timestampMs
+                ));
+            }
+
+            List<EngineStateSnapshot.OtpGroupRecord> groupRecords = new ArrayList<>();
+            try {
+                JSONArray array = new JSONArray(stateEntity.otpGroupsJson);
+                for (int i = 0; i < array.length(); i++) {
+                    JSONObject obj = array.getJSONObject(i);
+                    groupRecords.add(new EngineStateSnapshot.OtpGroupRecord(
+                        obj.optString("key", ""),
+                        obj.optLong("lastSeenMs", 0L),
+                        obj.optInt("seenCount", 0),
+                        obj.optInt("allowedCount", 0),
+                        obj.optInt("overrideCount", 0),
+                        obj.optInt("primaryScore", Integer.MIN_VALUE),
+                        obj.optLong("primarySelectedAtMs", 0L),
+                        obj.optString("primarySender", "")
+                    ));
+                }
+            } catch (Exception ignored) {
+            }
+
+            ShieldDecision.EscalationLevel level;
+            try {
+                level = ShieldDecision.EscalationLevel.valueOf(stateEntity.escalation);
+            } catch (IllegalArgumentException e) {
+                level = ShieldDecision.EscalationLevel.NORMAL;
+            }
+
+            return new EngineStateSnapshot(
+                stateEntity.schemaVersion,
+                level,
+                stateEntity.attackCooldownUntilMs,
+                stateEntity.lockdownUntilMs,
+                stateEntity.recoveryUntilMs,
+                stateEntity.lastUpdatedMs,
+                recentRecords,
+                groupRecords
+            );
+        }
+
+        @Override
+        public void saveState(EngineStateSnapshot snapshot) {
+            if (snapshot == null) {
+                return;
+            }
+            ShieldDatabase db = ShieldDatabase.get(context);
+            db.runInTransaction(() -> {
+                EngineStateEntity entity = new EngineStateEntity();
+                entity.id = 1;
+                entity.schemaVersion = snapshot.schemaVersion;
+                entity.escalation = snapshot.escalation.name();
+                entity.attackCooldownUntilMs = snapshot.attackCooldownUntilMs;
+                entity.lockdownUntilMs = snapshot.lockdownUntilMs;
+                entity.recoveryUntilMs = snapshot.recoveryUntilMs;
+                entity.lastUpdatedMs = snapshot.lastUpdatedMs;
+
+                JSONArray groups = new JSONArray();
+                for (EngineStateSnapshot.OtpGroupRecord g : snapshot.otpGroups) {
+                    JSONObject obj = new JSONObject();
+                    try {
+                        obj.put("key", g.otpGroupKey);
+                        obj.put("lastSeenMs", g.lastSeenMs);
+                        obj.put("seenCount", g.seenCount);
+                        obj.put("allowedCount", g.allowedCount);
+                        obj.put("overrideCount", g.overrideCount);
+                        obj.put("primaryScore", g.primaryScore);
+                        obj.put("primarySelectedAtMs", g.primarySelectedAtMs);
+                        obj.put("primarySender", g.primarySender);
+                        groups.put(obj);
+                    } catch (Exception ignored) {
+                    }
+                }
+                entity.otpGroupsJson = groups.toString();
+                db.engineStateDao().upsert(entity);
+
+                db.recentEventDao().clear();
+                List<RecentEventEntity> recent = new ArrayList<>();
+                for (EngineStateSnapshot.RecentEventRecord r : snapshot.recentEvents) {
+                    RecentEventEntity e = new RecentEventEntity();
+                    e.sender = r.sender;
+                    e.cluster = r.cluster;
+                    e.otpGroupKey = r.otpGroupKey;
+                    e.timestampMs = r.timestampMs;
+                    recent.add(e);
+                }
+                if (!recent.isEmpty()) {
+                    db.recentEventDao().insertAll(recent);
+                }
+            });
         }
     }
 }

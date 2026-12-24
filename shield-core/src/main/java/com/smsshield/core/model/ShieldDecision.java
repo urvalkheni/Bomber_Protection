@@ -8,7 +8,8 @@ public final class ShieldDecision {
         NORMAL,
         SUSPICIOUS,
         ATTACK,
-        LOCKDOWN
+        LOCKDOWN,
+        RECOVERY
     }
 
     public enum Action {

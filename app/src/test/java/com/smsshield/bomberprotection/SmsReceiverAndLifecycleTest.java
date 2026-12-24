@@ -107,6 +107,31 @@ public class SmsReceiverAndLifecycleTest {
         verify(spyService).cancelNotification("key-spam");
     }
 
+    @Test
+    public void deliveryJournal_reconcilesInterruptedPendingDeliveriesIdempotently() throws Exception {
+        long now = System.currentTimeMillis();
+        runOnIo(() -> {
+            DeliveryRecordEntity pending = new DeliveryRecordEntity();
+            pending.sender = "+15550109999";
+            pending.body = "Interrupted message";
+            pending.simContext = "slot_0";
+            pending.subId = 1;
+            pending.dedupKey = pending.sender + "|" + pending.body.hashCode();
+            pending.status = "PENDING";
+            pending.createdAtMs = now - 10_000L;
+            pending.updatedAtMs = now - 10_000L;
+            ShieldDatabase.get(context).deliveryRecordDao().insert(pending);
+            return null;
+        });
+
+        int firstRun = runOnIo(() -> SmsDeliveryCoordinator.reconcilePendingDeliveries(context, now));
+        int secondRun = runOnIo(() -> SmsDeliveryCoordinator.reconcilePendingDeliveries(context, now + 1_000L));
+
+        assertEquals(1, firstRun);
+        assertEquals(0, secondRun);
+        assertTrue(SmsInboxWriter.existsInInbox(context, "+15550109999", "Interrupted message", now - 20_000L));
+    }
+
     private static StatusBarNotification mockSbn(String pkg, String key, String title, String text) {
         StatusBarNotification sbn = Mockito.mock(StatusBarNotification.class);
         Notification notification = new Notification();

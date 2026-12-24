@@ -12,9 +12,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
     entities = {
         AttackLogEntity.class,
         SenderClusterReputationEntity.class,
-        CampaignFingerprintEntity.class
+        CampaignFingerprintEntity.class,
+        EngineStateEntity.class,
+        RecentEventEntity.class,
+        DeliveryRecordEntity.class
     },
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 public abstract class ShieldDatabase extends RoomDatabase {
@@ -29,11 +32,29 @@ public abstract class ShieldDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS engine_state (id INTEGER NOT NULL, schemaVersion INTEGER NOT NULL, escalation TEXT NOT NULL, attackCooldownUntilMs INTEGER NOT NULL, lockdownUntilMs INTEGER NOT NULL, recoveryUntilMs INTEGER NOT NULL, lastUpdatedMs INTEGER NOT NULL, otpGroupsJson TEXT NOT NULL, PRIMARY KEY(id))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS recent_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sender TEXT NOT NULL, cluster TEXT NOT NULL, otpGroupKey TEXT NOT NULL, timestampMs INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_recent_events_timestampMs ON recent_events (timestampMs)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS delivery_records (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, dedupKey TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, simContext TEXT NOT NULL, subId INTEGER NOT NULL, status TEXT NOT NULL, createdAtMs INTEGER NOT NULL, updatedAtMs INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_delivery_records_status ON delivery_records (status)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_delivery_records_createdAtMs ON delivery_records (createdAtMs)");
+        }
+    };
+
     public abstract AttackLogDao attackLogDao();
 
     public abstract SenderClusterReputationDao senderClusterReputationDao();
 
     public abstract CampaignFingerprintDao campaignFingerprintDao();
+
+    public abstract EngineStateDao engineStateDao();
+
+    public abstract RecentEventDao recentEventDao();
+
+    public abstract DeliveryRecordDao deliveryRecordDao();
 
     public static ShieldDatabase get(Context context) {
         if (instance == null) {
@@ -43,7 +64,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         ShieldDatabase.class,
                         "shield.db"
-                    ).addMigrations(MIGRATION_1_2)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                         .build();
                 }
             }
