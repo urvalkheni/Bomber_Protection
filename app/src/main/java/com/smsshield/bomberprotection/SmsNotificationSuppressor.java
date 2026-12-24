@@ -60,14 +60,10 @@ public final class SmsNotificationSuppressor {
             return;
         }
 
-        // Step 1: Cancel all active notifications from known SMS packages
+        // Step 1: Cancel active notifications matching known leaked OEM tags/IDs
         cancelKnownSmsNotifications(nm);
 
-        // Step 2: Cancel by brute-force range of notification IDs
-        cancelNotificationIdRange(nm);
-
-        // Step 3 (API 26+): Override SMS channel importance to NONE on the
-        //   system app packages to prevent future leaks during this session.
+        // Step 2 (API 26+): Override SMS channel importance to NONE on legacy leaked channels
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             suppressSmsChannelImportance(nm);
         }

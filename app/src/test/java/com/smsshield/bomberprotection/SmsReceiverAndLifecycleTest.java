@@ -1,7 +1,9 @@
 package com.smsshield.bomberprotection;
 
+import android.app.Notification;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.provider.Telephony;
 import android.service.notification.StatusBarNotification;
 
@@ -17,14 +19,22 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Future;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Lifecycle characterization tests for {@link SmsReceiver} and
- * {@link OemSmsNotificationListenerService}.
+ * Lifecycle & delivery reliability tests for Phase 03:
+ * - {@link SmsReceiver}
+ * - {@link SmsDeliveryCoordinator}
+ * - {@link SmsInboxWriter}
+ * - {@link OemSmsNotificationListenerService}
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -37,38 +47,77 @@ public class SmsReceiverAndLifecycleTest {
         ShieldDatabase.resetForTest();
         context.deleteDatabase("shield.db");
         ShieldEngine.resetForTest();
+        SmsInboxWriter.resetForTest();
+        SuppressedNotificationRegistry.resetForTest();
         SettingsStore.setShieldOn(context, true);
     }
 
     @After
     public void tearDown() {
         ShieldEngine.resetForTest();
+        SmsInboxWriter.resetForTest();
+        SuppressedNotificationRegistry.resetForTest();
         ShieldDatabase.resetForTest();
         context.deleteDatabase("shield.db");
     }
 
+    private <T> T runOnIo(Callable<T> task) throws Exception {
+        Future<T> future = AppExecutors.io().submit(task);
+        return future.get();
+    }
+
     @Test
-    public void smsReceiver_ignoresNonDeliverIntent() {
+    public void smsReceiver_ignoresNonDeliverIntent() throws Exception {
         SmsReceiver receiver = new SmsReceiver();
         Intent wrongIntent = new Intent(Telephony.Sms.Intents.SMS_RECEIVED_ACTION);
         receiver.onReceive(context, wrongIntent);
-        List<AttackLogStore.LogItem> logs = AttackLogStore.getLogs(context);
+        List<AttackLogStore.LogItem> logs = runOnIo(() -> AttackLogStore.getLogs(context));
         assertEquals(0, logs.size());
     }
 
     @Test
-    public void baselineDefectF003_notificationListenerCancelsAllSmsPackagesWhenShieldOn() {
+    public void smsDeliveryCoordinator_persistsAllowedSmsAndPreventsDuplicates() throws Exception {
+        long now = System.currentTimeMillis();
+        runOnIo(() -> {
+            SmsDeliveryCoordinator.handleIncomingSms(
+                context, "+15550101234", "See you at 6pm", "slot_0", 1, now
+            );
+            return null;
+        });
+
+        assertTrue(SmsInboxWriter.existsInInbox(context, "+15550101234", "See you at 6pm", now - 5_000L));
+        assertFalse(SmsInboxWriter.insertIfNotDuplicate(context, "+15550101234", "See you at 6pm", now + 1_000L, 1));
+    }
+
+    @Test
+    public void notificationListener_preservesLegitimateAndCancelsOnlyCorrelatedSuppressed() {
         OemSmsNotificationListenerService service = Robolectric.setupService(OemSmsNotificationListenerService.class);
         OemSmsNotificationListenerService spyService = Mockito.spy(service);
-
-        StatusBarNotification sbn = Mockito.mock(StatusBarNotification.class);
-        when(sbn.getPackageName()).thenReturn("com.google.android.apps.messaging");
-        when(sbn.getKey()).thenReturn("0|com.google.android.apps.messaging|1|null|1000");
-
         Mockito.doNothing().when(spyService).cancelNotification(Mockito.anyString());
-        spyService.onNotificationPosted(sbn);
 
-        // Documents F-003 baseline: cancels unconditionally when Shield is ON.
-        verify(spyService).cancelNotification("0|com.google.android.apps.messaging|1|null|1000");
+        // 1. Unmatched legitimate notification must NOT be cancelled.
+        StatusBarNotification legitSbn = mockSbn("com.google.android.apps.messaging", "key-legit", "Alice", "Dinner tonight?");
+        spyService.onNotificationPosted(legitSbn);
+        verify(spyService, never()).cancelNotification("key-legit");
+
+        // 2. Correlated suppressed notification MUST be cancelled.
+        SuppressedNotificationRegistry.recordSuppressed("VM-SPAM-S", "4321 is your OTP flood", System.currentTimeMillis());
+        StatusBarNotification spamSbn = mockSbn("com.google.android.apps.messaging", "key-spam", "VM-SPAM-S", "4321 is your OTP flood");
+        spyService.onNotificationPosted(spamSbn);
+        verify(spyService).cancelNotification("key-spam");
+    }
+
+    private static StatusBarNotification mockSbn(String pkg, String key, String title, String text) {
+        StatusBarNotification sbn = Mockito.mock(StatusBarNotification.class);
+        Notification notification = new Notification();
+        Bundle extras = new Bundle();
+        extras.putCharSequence(Notification.EXTRA_TITLE, title);
+        extras.putCharSequence(Notification.EXTRA_TEXT, text);
+        notification.extras = extras;
+
+        when(sbn.getPackageName()).thenReturn(pkg);
+        when(sbn.getKey()).thenReturn(key);
+        when(sbn.getNotification()).thenReturn(notification);
+        return sbn;
     }
 }

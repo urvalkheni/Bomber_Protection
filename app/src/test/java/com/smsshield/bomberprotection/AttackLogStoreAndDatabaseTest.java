@@ -131,9 +131,18 @@ public class AttackLogStoreAndDatabaseTest {
     }
 
     @Test
-    public void restoreQuarantined_isSafeOnNonQuarantinedRecord() {
+    public void restoreQuarantined_isSafeAndIdempotent() {
         AttackLogStore.addLog(context, "VM-SAFE-S", "Hello", "ALLOW", "allowed");
-        long id = AttackLogStore.getLogs(context).get(0).id;
-        assertFalse(AttackLogStore.restoreQuarantined(context, id));
+        long allowId = AttackLogStore.getLogs(context).get(0).id;
+        assertFalse(AttackLogStore.restoreQuarantined(context, allowId));
+
+        AttackLogStore.addLog(
+            context, "VM-OTP-S", "7788 is your OTP", "QUARANTINED", "otp_non_primary_quarantine"
+        );
+        long qId = AttackLogStore.getLogs(context).get(0).id;
+        assertTrue(AttackLogStore.restoreQuarantined(context, qId));
+        // Second restore call must be idempotent and return true without error.
+        assertTrue(AttackLogStore.restoreQuarantined(context, qId));
+        assertEquals("RESTORED", AttackLogStore.getLogs(context).get(0).action);
     }
 }

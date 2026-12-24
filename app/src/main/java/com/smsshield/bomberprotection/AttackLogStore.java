@@ -332,25 +332,27 @@ public final class AttackLogStore {
     public static synchronized boolean restoreQuarantined(Context context, long logId) {
         AttackLogDao attackLogDao = dao(context);
         AttackLogEntity record = attackLogDao.byId(logId);
-        if (record == null || !"QUARANTINED".equals(record.action)) {
+        if (record == null) {
             return false;
         }
-
-        ContentValues values = new ContentValues();
-        values.put(Telephony.Sms.ADDRESS, record.sender);
-        values.put(Telephony.Sms.BODY, record.body);
-        values.put(Telephony.Sms.DATE, System.currentTimeMillis());
-        values.put(Telephony.Sms.READ, 0);
-        values.put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX);
-
-        try {
-            if (context.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, values) == null) {
-                return false;
-            }
-            attackLogDao.updateDecision(logId, "RESTORED", "restored_from_quarantine");
+        if ("RESTORED".equals(record.action)) {
             return true;
-        } catch (Exception ignored) {
+        }
+        if (!"QUARANTINED".equals(record.action)) {
             return false;
         }
+
+        boolean inserted = SmsInboxWriter.insertIfNotDuplicate(
+            context,
+            record.sender,
+            record.body,
+            record.timestamp > 0L ? record.timestamp : System.currentTimeMillis(),
+            -1
+        );
+        if (!inserted && !SmsInboxWriter.existsInInbox(context, record.sender, record.body, 0L)) {
+            return false;
+        }
+        attackLogDao.updateDecision(logId, "RESTORED", "restored_from_quarantine");
+        return true;
     }
 }
