@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         CampaignFingerprintEntity.class,
         EngineStateEntity.class,
         RecentEventEntity.class,
-        DeliveryRecordEntity.class
+        DeliveryRecordEntity.class,
+        CallEventEntity.class
     },
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 public abstract class ShieldDatabase extends RoomDatabase {
@@ -44,6 +45,14 @@ public abstract class ShieldDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS call_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, timestampMs INTEGER NOT NULL, maskedCaller TEXT NOT NULL, action TEXT NOT NULL, reason TEXT NOT NULL, correlatedWithSmsFlood INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_call_events_timestampMs ON call_events (timestampMs)");
+        }
+    };
+
     public abstract AttackLogDao attackLogDao();
 
     public abstract SenderClusterReputationDao senderClusterReputationDao();
@@ -56,6 +65,8 @@ public abstract class ShieldDatabase extends RoomDatabase {
 
     public abstract DeliveryRecordDao deliveryRecordDao();
 
+    public abstract CallEventDao callEventDao();
+
     public static ShieldDatabase get(Context context) {
         if (instance == null) {
             synchronized (ShieldDatabase.class) {
@@ -64,7 +75,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         ShieldDatabase.class,
                         "shield.db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                         .build();
                 }
             }
