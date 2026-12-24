@@ -35,6 +35,9 @@ jobs:
       - name: Make Gradle Wrapper executable
         run: chmod +x gradlew
 
+      - name: Run shield-core JVM tests
+        run: ./gradlew :shield-core:test --no-daemon
+
       - name: Run unit tests, coverage, and lint
         run: ./gradlew testDebugUnitTest jacocoTestReport lintDebug --no-daemon
 

@@ -61,6 +61,7 @@ tasks.register('jacocoTestReport', JacocoReport) {
 }
 
 dependencies {
+    implementation project(':shield-core')
     implementation libs.androidx.appcompat
     implementation libs.google.material
     implementation libs.androidx.constraintlayout
