@@ -19,6 +19,9 @@ public final class SettingsStore {
     private static final String KEY_LOCKDOWN_UNTIL_MS = "lockdown_until_ms";
     private static final String KEY_STRICT_POLICY = "strict_policy";
     private static final String KEY_FRAUD_ALERT_ENABLED = "fraud_alert_enabled";
+    private static final String KEY_CALL_SCREENING_ENABLED = "call_screening_enabled";
+    private static final String KEY_REJECT_CALLS_DURING_FLOOD = "reject_calls_during_flood";
+    private static final String KEY_EMERGENCY_CALL_LOCKDOWN = "emergency_call_lockdown";
     private static final String KEY_EXPECT_OTP_UNTIL_MS = "expect_otp_until_ms";
     private static final String KEY_LEARNED_TRUSTED_SENDERS = "learned_trusted_senders";
     private static final String KEY_EXPECT_OTP_MAX_MESSAGES = "expect_otp_max_messages";
@@ -144,6 +147,30 @@ public final class SettingsStore {
 
     public static void setFraudAlertEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_FRAUD_ALERT_ENABLED, enabled).apply();
+    }
+
+    public static boolean isCallScreeningEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_CALL_SCREENING_ENABLED, false);
+    }
+
+    public static void setCallScreeningEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_CALL_SCREENING_ENABLED, enabled).apply();
+    }
+
+    public static boolean isRejectCallsDuringFlood(Context context) {
+        return prefs(context).getBoolean(KEY_REJECT_CALLS_DURING_FLOOD, false);
+    }
+
+    public static void setRejectCallsDuringFlood(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_REJECT_CALLS_DURING_FLOOD, enabled).apply();
+    }
+
+    public static boolean isEmergencyCallLockdown(Context context) {
+        return prefs(context).getBoolean(KEY_EMERGENCY_CALL_LOCKDOWN, false);
+    }
+
+    public static void setEmergencyCallLockdown(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_EMERGENCY_CALL_LOCKDOWN, enabled).apply();
     }
 
     public static void startExpectOtpWindow(Context context) {

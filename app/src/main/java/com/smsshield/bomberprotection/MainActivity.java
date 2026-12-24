@@ -104,6 +104,23 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    public boolean isCallScreeningRoleHeld() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            RoleManager roleManager = getSystemService(RoleManager.class);
+            return roleManager != null && roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
+        }
+        return false;
+    }
+
+    public void requestCallScreeningRole() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            RoleManager roleManager = getSystemService(RoleManager.class);
+            if (roleManager != null && !roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
+                startActivity(roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING));
+            }
+        }
+    }
+
     private void refreshStats() {
         final boolean isDefaultSmsApp = isDefaultSmsApp();
         final String defaultStatus = isDefaultSmsApp
