@@ -17,9 +17,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         RecentEventEntity.class,
         DeliveryRecordEntity.class,
         CallEventEntity.class,
-        BehavioralBaselineEntity.class
+        BehavioralBaselineEntity.class,
+        ProtectionIncidentEntity.class
     },
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 public abstract class ShieldDatabase extends RoomDatabase {
@@ -61,6 +62,15 @@ public abstract class ShieldDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS protection_incidents (incidentId TEXT NOT NULL, templateHash TEXT NOT NULL, topCluster TEXT NOT NULL, peakEscalation TEXT NOT NULL, configVersion TEXT NOT NULL, status TEXT NOT NULL, startedAtMs INTEGER NOT NULL, lastSeenMs INTEGER NOT NULL, peakAtMs INTEGER NOT NULL, messageCount INTEGER NOT NULL, suppressedCount INTEGER NOT NULL, uniqueSenderCount INTEGER NOT NULL, recurrenceCount INTEGER NOT NULL, PRIMARY KEY(incidentId))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_protection_incidents_lastSeenMs ON protection_incidents (lastSeenMs)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_protection_incidents_status ON protection_incidents (status)");
+        }
+    };
+
     public abstract AttackLogDao attackLogDao();
 
     public abstract SenderClusterReputationDao senderClusterReputationDao();
@@ -77,6 +87,8 @@ public abstract class ShieldDatabase extends RoomDatabase {
 
     public abstract BehavioralBaselineDao behavioralBaselineDao();
 
+    public abstract ProtectionIncidentDao protectionIncidentDao();
+
     public static ShieldDatabase get(Context context) {
         if (instance == null) {
             synchronized (ShieldDatabase.class) {
@@ -85,7 +97,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         ShieldDatabase.class,
                         "shield.db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                         .build();
                 }
             }
