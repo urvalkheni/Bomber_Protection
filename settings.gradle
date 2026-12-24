@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "BomberProtection"
-include(":app")
+include(":app", ":shield-core")
