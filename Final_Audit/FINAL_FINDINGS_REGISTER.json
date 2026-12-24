@@ -1,0 +1,25 @@
+{
+  "audit_phase": "18",
+  "branch": "audit/final-integration-security",
+  "shield_core_tests": "36/36 passed",
+  "findings": [
+    {"id": "F-001", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 03: SmsInboxWriter persists ALLOWed SMS to Telephony.Sms.Inbox with dedup."},
+    {"id": "F-002", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 03: IncomingSmsNotifier posts notification on incoming_sms_channel."},
+    {"id": "F-003", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 03 & 13: OemSmsNotificationListenerService scoped via SuppressedNotificationRegistry + CompanionProtectionPolicy."},
+    {"id": "F-004", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 03: Removed allowMainThreadQueries(); SmsReceiver uses goAsync() + bounded executor; UI uses AppExecutors.io()."},
+    {"id": "F-005", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 05: EngineStateSnapshot + StateRepository + Room v3 engine_state & recent_events."},
+    {"id": "F-006", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 01, 02, 04: Added Gradle 8.7 Wrapper, CI workflows, 36 shield-core JVM tests, and Robolectric/Room tests."},
+    {"id": "F-007", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 14: Implemented SmsSender, ComposeSmsActivity, HeadlessSmsSendService, InboxActivity, ConversationActivity."},
+    {"id": "F-008", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 03: Removed destructive removePriorPrimaryOtpFromInbox() calls."},
+    {"id": "F-009", "priority": "P0", "status": "RESOLVED", "resolution": "Phase 05: Added backward clock-jump and 24h stale-gap resets in CoreShieldEngine."},
+    {"id": "F-010", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 08: Added CriticalMessageDetector + FraudAlertNotifier."},
+    {"id": "F-011", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 09: Added CallScreeningPolicy + ShieldCallScreeningService + Room v4 call_events."},
+    {"id": "F-012", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 06: Added MessageNormalizer (NFKC, zero-width strip, Unicode digit folding)."},
+    {"id": "F-013", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 12: Set allowBackup=false and linked backup_rules.xml + data_extraction_rules.xml."},
+    {"id": "F-014", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 11: Added SensitiveDataRedactor.neutralizeCsvCell()."},
+    {"id": "F-015", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 11 & 12: Redacted OTPs/phones in exports, moved to filesDir/exports/ via FileProvider."},
+    {"id": "F-016", "priority": "P1", "status": "RESOLVED", "resolution": "Phase 07: Added anti-poisoning TrustPolicy (5 time-spaced OTPs + abuse revocation)."},
+    {"id": "F-017", "priority": "P2", "status": "RESOLVED", "resolution": "Phase 06: Added DLT -[STPG] stripping in SenderNormalizer.extractDltCoreId()."},
+    {"id": "F-018", "priority": "P2", "status": "RESOLVED", "resolution": "Phase 03: Removed brute-force 0..20 ID sweep in SmsNotificationSuppressor."}
+  ]
+}
