@@ -26,6 +26,20 @@ public final class SettingsStore {
     private static final String KEY_EXPECT_OTP_SERVICE_WINDOWS = "expect_otp_service_windows";
     private static final String GLOBAL_INTENT_SERVICE = "__global__";
 
+    interface Clock {
+        long nowMs();
+    }
+
+    private static volatile Clock clock = System::currentTimeMillis;
+
+    static void setClockForTest(Clock testClock) {
+        clock = testClock == null ? System::currentTimeMillis : testClock;
+    }
+
+    static void resetClockForTest() {
+        clock = System::currentTimeMillis;
+    }
+
     private SettingsStore() {
     }
 
@@ -135,7 +149,7 @@ public final class SettingsStore {
 
     public static void startExpectOtpWindowForService(Context context, String serviceKey, long durationMs) {
         long safeDurationMs = Math.max(30_000L, durationMs);
-        long untilMs = System.currentTimeMillis() + safeDurationMs;
+        long untilMs = clock.nowMs() + safeDurationMs;
 
         String normalized = normalizeServiceKey(serviceKey);
         Map<String, Long> windows = getServiceIntentWindows(context);
@@ -301,7 +315,7 @@ public final class SettingsStore {
             }
         }
 
-        long nowMs = System.currentTimeMillis();
+        long nowMs = clock.nowMs();
         out.entrySet().removeIf(entry -> entry.getValue() == null || entry.getValue() <= nowMs);
         return out;
     }

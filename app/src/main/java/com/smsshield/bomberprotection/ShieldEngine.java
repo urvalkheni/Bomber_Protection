@@ -525,6 +525,22 @@ public final class ShieldEngine {
         return currentEscalation == EscalationLevel.ATTACK || currentEscalation == EscalationLevel.LOCKDOWN;
     }
 
+    static synchronized void resetForTest() {
+        global60.clear();
+        cluster60.clear();
+        cluster120.clear();
+        template120.clear();
+        templateSender120.clear();
+        senderEvents120.clear();
+        unknownSenderBuckets.clear();
+        otpGroups.clear();
+        intentOtpAllowances120ByService.clear();
+        allowedOtpGlobal120.clear();
+        campaignLockAllowedOtp120.clear();
+        currentEscalation = EscalationLevel.NORMAL;
+        attackCooldownUntilMs = 0L;
+    }
+
     private static void pushTime(Deque<Long> queue, long nowMs, long windowMs) {
         trim(queue, nowMs, windowMs);
         queue.addLast(nowMs);

@@ -35,8 +35,8 @@ jobs:
       - name: Make Gradle Wrapper executable
         run: chmod +x gradlew
 
-      - name: Run unit tests and lint
-        run: ./gradlew testDebugUnitTest lintDebug --no-daemon
+      - name: Run unit tests, coverage, and lint
+        run: ./gradlew testDebugUnitTest jacocoTestReport lintDebug --no-daemon
 
       - name: Build Debug and Release APKs
         run: ./gradlew assembleDebug assembleRelease --no-daemon
