@@ -27,10 +27,23 @@ public final class ShieldDecision {
     public final String messageHash;
     public final String campaignId;
     public final String configVersion;
+    public final boolean criticalAlert;
+    public final String criticalCategory;
+    public final String criticalReason;
+    public final boolean criticalSuspiciousUrl;
 
     public ShieldDecision(Action action, String reason, EscalationLevel escalation,
                           boolean panicMode, String cluster, String messageHash,
                           String campaignId, String configVersion) {
+        this(action, reason, escalation, panicMode, cluster, messageHash, campaignId, configVersion,
+            false, "NONE", "", false);
+    }
+
+    public ShieldDecision(Action action, String reason, EscalationLevel escalation,
+                          boolean panicMode, String cluster, String messageHash,
+                          String campaignId, String configVersion,
+                          boolean criticalAlert, String criticalCategory,
+                          String criticalReason, boolean criticalSuspiciousUrl) {
         this.action = action;
         this.reason = reason;
         this.escalation = escalation;
@@ -39,6 +52,10 @@ public final class ShieldDecision {
         this.messageHash = messageHash;
         this.campaignId = campaignId;
         this.configVersion = configVersion;
+        this.criticalAlert = criticalAlert;
+        this.criticalCategory = criticalCategory == null ? "NONE" : criticalCategory;
+        this.criticalReason = criticalReason == null ? "" : criticalReason;
+        this.criticalSuspiciousUrl = criticalSuspiciousUrl;
     }
 
     public boolean shouldSuppressDelivery() {

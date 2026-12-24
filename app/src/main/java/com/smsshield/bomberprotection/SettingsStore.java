@@ -18,6 +18,7 @@ public final class SettingsStore {
     private static final String KEY_LOCKDOWN_MINUTES = "lockdown_minutes";
     private static final String KEY_LOCKDOWN_UNTIL_MS = "lockdown_until_ms";
     private static final String KEY_STRICT_POLICY = "strict_policy";
+    private static final String KEY_FRAUD_ALERT_ENABLED = "fraud_alert_enabled";
     private static final String KEY_EXPECT_OTP_UNTIL_MS = "expect_otp_until_ms";
     private static final String KEY_LEARNED_TRUSTED_SENDERS = "learned_trusted_senders";
     private static final String KEY_EXPECT_OTP_MAX_MESSAGES = "expect_otp_max_messages";
@@ -135,6 +136,14 @@ public final class SettingsStore {
 
     public static void setStrictPolicy(Context context, boolean strict) {
         prefs(context).edit().putBoolean(KEY_STRICT_POLICY, strict).apply();
+    }
+
+    public static boolean isFraudAlertEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_FRAUD_ALERT_ENABLED, true);
+    }
+
+    public static void setFraudAlertEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_FRAUD_ALERT_ENABLED, enabled).apply();
     }
 
     public static void startExpectOtpWindow(Context context) {
