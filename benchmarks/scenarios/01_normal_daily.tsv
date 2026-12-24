@@ -1,0 +1,41 @@
+timestamp_ms	sender	sim_context	body	expected_label
+1700000850487	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700001147226	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700001353451	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700001821840	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700002258627	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700002672680	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700002998996	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700003286469	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700004176039	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700004927897	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700005199058	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700005998234	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700006620651	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700006833977	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700007045221	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700007323467	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700007732725	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700008156687	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700008866590	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700009677852	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700009885676	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700010654184	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700011042680	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700011904133	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700012655545	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700013275443	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700013686591	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700014337620	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700015135509	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700015607213	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700015794027	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700016141441	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700016764584	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700017301362	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700017772731	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW
+1700018115763	+15550101001	slot_0	Hey, are we still meeting at 5pm?	ALLOW
+1700018521535	+15550101002	slot_0	Your parcel has been dispatched.	ALLOW
+1700019054479	VM-HDFCBK-S	slot_0	4821 is your OTP for login at hdfc.com	ALLOW
+1700019341654	JD-AMAZON-S	slot_0	Your order #4412 is out for delivery at amazon.in	ALLOW
+1700019618905	+15550101003	slot_0	Reached home safely, talk tomorrow.	ALLOW

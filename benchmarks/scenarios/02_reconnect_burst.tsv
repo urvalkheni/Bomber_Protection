@@ -1,0 +1,4 @@
+timestamp_ms	sender	sim_context	body	expected_label
+1700000000889	+15550102001	slot_0	Reached home safely	ALLOW
+1700000001488	+15550102002	slot_0	Call me when free	ALLOW
+1700000002355	+15550102003	slot_0	Meeting moved to 4pm	ALLOW
