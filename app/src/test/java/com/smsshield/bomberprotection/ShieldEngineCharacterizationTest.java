@@ -207,8 +207,8 @@ public class ShieldEngineCharacterizationTest {
     }
 
     @Test
-    public void baselineDefectF016_threeAllowedOtpsAutoTrustUnknownSender() {
-        // Characterization of F-016: 3 spaced ALLOWed OTPs auto-promote sender to learned_trusted_senders.
+    public void antiPoisoningF016Fixed_threeOtpsDoNotAutoTrustUnknownSender() {
+        // Phase 07 fix for F-016: 3 OTPs (even spaced) must NOT grant permanent learned trust.
         long base = testClockMs.get();
         String sender = "VM-TRIAL1-S";
         for (int i = 0; i < 3; i++) {
@@ -217,10 +217,10 @@ public class ShieldEngineCharacterizationTest {
                 sender,
                 (1000 + i) + " is your verification code for trial" + i + ".example",
                 "slot_0",
-                base + i * 180_000L
+                base + i * 360_000L
             );
             assertEquals(ShieldEngine.Action.ALLOW, d.action);
         }
-        assertTrue(SettingsStore.getLearnedTrustedSenders(context).contains(sender));
+        assertFalse(SettingsStore.getLearnedTrustedSenders(context).contains(sender));
     }
 }

@@ -30,6 +30,12 @@ public interface TrustContextPort {
 
     void clearSenderSuccessCount(String sender);
 
+    long getSenderLastSuccessMs(String sender);
+
+    void setSenderLastSuccessMs(String sender, long nowMs);
+
+    void revokeLearnedTrustedSender(String sender);
+
     long getLockdownMinutes();
 
     long getLockdownUntilMs();

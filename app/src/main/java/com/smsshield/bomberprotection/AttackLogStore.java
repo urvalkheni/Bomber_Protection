@@ -353,6 +353,7 @@ public final class AttackLogStore {
             return false;
         }
         attackLogDao.updateDecision(logId, "RESTORED", "restored_from_quarantine");
+        SettingsStore.recordUserRestoreFeedback(context, record.sender);
         return true;
     }
 }

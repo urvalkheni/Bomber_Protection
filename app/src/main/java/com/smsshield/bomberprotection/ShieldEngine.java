@@ -263,6 +263,21 @@ public final class ShieldEngine {
         }
 
         @Override
+        public long getSenderLastSuccessMs(String sender) {
+            return SettingsStore.getSenderLastSuccessMs(context, sender);
+        }
+
+        @Override
+        public void setSenderLastSuccessMs(String sender, long nowMs) {
+            SettingsStore.setSenderLastSuccessMs(context, sender, nowMs);
+        }
+
+        @Override
+        public void revokeLearnedTrustedSender(String sender) {
+            SettingsStore.removeLearnedTrustedSender(context, sender);
+        }
+
+        @Override
         public long getLockdownMinutes() {
             return SettingsStore.getLockdownMinutes(context);
         }

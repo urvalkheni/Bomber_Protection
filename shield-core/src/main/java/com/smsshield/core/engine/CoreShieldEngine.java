@@ -15,6 +15,7 @@ import com.smsshield.core.otp.OtpClassifier;
 import com.smsshield.core.otp.OtpGroupManager;
 import com.smsshield.core.policy.DecisionPolicy;
 import com.smsshield.core.policy.EscalationPolicy;
+import com.smsshield.core.policy.TrustPolicy;
 import com.smsshield.core.ports.CampaignRepository;
 import com.smsshield.core.ports.ReputationRepository;
 import com.smsshield.core.ports.StateRepository;
@@ -47,6 +48,7 @@ public final class CoreShieldEngine {
     private final TrustScorer trustScorer = new TrustScorer();
     private final EscalationPolicy escalationPolicy = new EscalationPolicy();
     private final DecisionPolicy decisionPolicy = new DecisionPolicy();
+    private final TrustPolicy trustPolicy = new TrustPolicy();
 
     private final Deque<EngineStateSnapshot.RecentEventRecord> recentEvents = new ArrayDeque<>();
     private boolean hydrated = false;
@@ -166,13 +168,17 @@ public final class CoreShieldEngine {
             burstDetector, otpGroupManager, trustPort, config
         );
 
-        if (decision.action == ShieldDecision.Action.ALLOW && hasOtpToken
-            && !trustedByWhitelist && !trustedByLearned && !trustedByContact) {
-            int successCount = trustPort.incrementSenderSuccessCount(safeSender);
-            if (successCount >= config.autoTrustAfterSuccessCount) {
-                trustPort.addLearnedTrustedSender(safeSender);
-                trustPort.clearSenderSuccessCount(safeSender);
-            }
+        if (decision.action == ShieldDecision.Action.ALLOW && hasOtpToken) {
+            trustPolicy.recordSafeOtpOutcome(
+                safeSender, nowMs, escalation, riskScore, campaignLockMode,
+                trustedByWhitelist, trustedByLearned, trustedByContact,
+                trustPort, config
+            );
+        } else {
+            trustPolicy.revokeIfAbusive(
+                safeSender, trustedByLearned, trustedByWhitelist, trustedByContact,
+                decision.action, riskScore, config, trustPort
+            );
         }
 
         reputationRepo.recordDecision(cluster, decision.action, nowMs);

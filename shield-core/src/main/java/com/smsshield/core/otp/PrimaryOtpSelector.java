@@ -40,8 +40,9 @@ public final class PrimaryOtpSelector {
 
         int usedCampaignAllowance = groupManager.usedCampaignAllowance(ctx.nowMs, config);
 
+        boolean explicitTrustOrIntent = ctx.trustedByWhitelist || ctx.trustedByContact || ctx.userRequestedOtp;
         if (group.allowedCount == 0) {
-            if (campaignLockMode && usedCampaignAllowance >= 1 && !highConfidenceOtp) {
+            if (campaignLockMode && usedCampaignAllowance >= 1 && !highConfidenceOtp && !explicitTrustOrIntent) {
                 return ShieldDecision.quarantined(
                     "campaign_lock_global_otp_limit",
                     escalation, panicMode, ctx.cluster, ctx.messageHash, ctx.campaignId, config.configVersion

@@ -30,6 +30,7 @@ public final class DetectionConfig {
 
     public final int primaryOtpUpgradeMargin;
     public final int autoTrustAfterSuccessCount;
+    public final long minAutoTrustSpacingMs;
     public final int maxOtpOverrideAllowancesPerGroup;
     public final int highConfidencePriorityScore;
 
@@ -59,7 +60,8 @@ public final class DetectionConfig {
         this.lockdownScore = 10;
 
         this.primaryOtpUpgradeMargin = 15;
-        this.autoTrustAfterSuccessCount = 3;
+        this.autoTrustAfterSuccessCount = 5;
+        this.minAutoTrustSpacingMs = 300_000L;
         this.maxOtpOverrideAllowancesPerGroup = 1;
         this.highConfidencePriorityScore = 70;
 
