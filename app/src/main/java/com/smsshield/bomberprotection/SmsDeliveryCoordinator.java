@@ -50,8 +50,11 @@ public final class SmsDeliveryCoordinator {
             return;
         }
 
-        boolean inserted = SmsInboxWriter.insertIfNotDuplicate(context, sender, body, receivedAtMs, subId);
-        if (inserted) {
+        SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, receivedAtMs, subId);
+        if (result != SmsInboxWriter.WriteResult.FAILED) {
+            updateJournalStatus(context, journalId, "DELIVERED", System.currentTimeMillis());
+        }
+        if (result == SmsInboxWriter.WriteResult.INSERTED) {
             if (decision.criticalAlert && SettingsStore.isFraudAlertEnabled(context)) {
                 FraudAlertNotifier.notifyCriticalAlert(
                     context,
@@ -65,13 +68,17 @@ public final class SmsDeliveryCoordinator {
                 IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
             }
         }
-        updateJournalStatus(context, journalId, "DELIVERED", System.currentTimeMillis());
+        String deliveryReason = switch (result) {
+            case INSERTED -> decision.reason;
+            case ALREADY_PRESENT -> "duplicate_skipped";
+            case FAILED -> "inbox_write_pending";
+        };
         safeLog(
             context,
             sender,
             body,
             decision.action.name(),
-            inserted ? decision.reason : "duplicate_skipped",
+            deliveryReason,
             decision.escalation.name(),
             decision.cluster,
             decision.messageHash,
@@ -87,28 +94,19 @@ public final class SmsDeliveryCoordinator {
 
     private static void deliverFailOpen(Context context, String sender, String body,
                                         long receivedAtMs, int subId, String reason, long journalId) {
-        boolean inserted = SmsInboxWriter.insertIfNotDuplicate(context, sender, body, receivedAtMs, subId);
-        if (inserted) {
-            if (decision.criticalAlert && SettingsStore.isFraudAlertEnabled(context)) {
-                FraudAlertNotifier.notifyCriticalAlert(
-                    context,
-                    sender,
-                    decision.criticalCategory,
-                    decision.panicMode,
-                    decision.criticalSuspiciousUrl,
-                    receivedAtMs
-                );
-            } else {
-                IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
-            }
+        SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, receivedAtMs, subId);
+        if (result != SmsInboxWriter.WriteResult.FAILED) {
+            updateJournalStatus(context, journalId, "FAILED_OPEN", System.currentTimeMillis());
         }
-        updateJournalStatus(context, journalId, "FAILED_OPEN", System.currentTimeMillis());
+        if (result == SmsInboxWriter.WriteResult.INSERTED) {
+            IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
+        }
         safeLog(
             context,
             sender,
             body,
             ShieldEngine.Action.ALLOW.name(),
-            reason,
+            result == SmsInboxWriter.WriteResult.FAILED ? "fail_open_inbox_write_pending" : reason,
             ShieldEngine.getCurrentEscalation().name(),
             "UNKNOWN",
             "",
@@ -125,19 +123,17 @@ public final class SmsDeliveryCoordinator {
             DeliveryRecordDao dao = ShieldDatabase.get(context).deliveryRecordDao();
             List<DeliveryRecordEntity> pending = dao.pendingOlderThan(nowMs - RECONCILE_AGE_MS);
             for (DeliveryRecordEntity record : pending) {
-                boolean alreadyInInbox = SmsInboxWriter.existsInInbox(
-                    context, record.sender, record.body, record.createdAtMs - 10_000L
+                SmsInboxWriter.WriteResult result = SmsInboxWriter.write(
+                    context, record.sender, record.body, record.createdAtMs, record.subId
                 );
-                if (!alreadyInInbox) {
-                    boolean inserted = SmsInboxWriter.insertIfNotDuplicate(
-                        context, record.sender, record.body, record.createdAtMs, record.subId
-                    );
-                    if (inserted) {
-                        IncomingSmsNotifier.notifyIncomingSms(context, record.sender, record.body);
-                    }
+                if (result == SmsInboxWriter.WriteResult.FAILED) {
+                    continue;
                 }
                 dao.updateStatus(record.id, "DELIVERED", nowMs);
                 reconciled++;
+                if (result == SmsInboxWriter.WriteResult.INSERTED) {
+                    IncomingSmsNotifier.notifyIncomingSms(context, record.sender, record.body);
+                }
             }
         } catch (Throwable ignored) {
         }

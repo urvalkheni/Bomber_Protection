@@ -9,12 +9,15 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 
@@ -25,6 +28,8 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class AttackLogStoreAndDatabaseTest {
+    @Rule public final TestRule offMainThread = SmsTestSupport.runOffMainThread();
+
     private Context context;
 
     @Before
@@ -32,6 +37,8 @@ public class AttackLogStoreAndDatabaseTest {
         context = ApplicationProvider.getApplicationContext();
         ShieldDatabase.resetForTest();
         context.deleteDatabase("shield.db");
+        SmsInboxWriter.resetForTest();
+        SmsTestSupport.installInbox();
     }
 
     @After
@@ -142,11 +149,11 @@ public class AttackLogStoreAndDatabaseTest {
         assertTrue(csv.exists());
         assertTrue(json.exists());
 
-        String csvContent = Files.readString(csv.toPath());
+        String csvContent = new String(Files.readAllBytes(csv.toPath()), StandardCharsets.UTF_8);
         assertTrue(csvContent.startsWith("timestamp,sender,cluster,decision,reason,message_hash,campaign_id,escalation"));
         assertTrue(csvContent.contains("\"VM-BANK-S\""));
 
-        String jsonContent = Files.readString(json.toPath());
+        String jsonContent = new String(Files.readAllBytes(json.toPath()), StandardCharsets.UTF_8);
         assertTrue(jsonContent.contains("\"campaign_id\": \"camp_xyz\""));
     }
 

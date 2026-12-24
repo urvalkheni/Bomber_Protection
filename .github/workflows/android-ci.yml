@@ -3,7 +3,7 @@ name: Android CI
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master", "audit/**", "chore/**", "fix/**", "feat/**", "test/**", "refactor/**", "security/**", "compat/**", "research/**", "release/**" ]
+    branches: [ "main", "master", "audit/**", "chore/**", "fix/**", "feat/**", "test/**", "refactor/**", "security/**", "compat/**", "research/**", "release/**", "stabilization/**" ]
   pull_request:
     branches: [ "main", "master" ]
 
@@ -26,11 +26,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Make Gradle Wrapper executable
         run: chmod +x gradlew
@@ -48,11 +49,8 @@ jobs:
         run: |
           chmod +x tools/apk_verification/verify_permissions.sh tools/apk_verification/verify_signature.sh
           ./tools/apk_verification/verify_permissions.sh app/build/outputs/apk/debug/app-debug.apk
-          RELEASE_APK="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
-          if [[ -n "$RELEASE_APK" ]]; then
-            ./tools/apk_verification/verify_permissions.sh "$RELEASE_APK"
-            ./tools/apk_verification/verify_signature.sh "$RELEASE_APK"
-          fi
+          ./tools/apk_verification/verify_signature.sh app/build/outputs/apk/debug/app-debug.apk --require-signed
+          ./tools/apk_verification/verify_permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
