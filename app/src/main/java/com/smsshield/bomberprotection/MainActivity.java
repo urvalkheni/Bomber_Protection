@@ -42,6 +42,8 @@ public class MainActivity extends AppCompatActivity {
         Button expectOtpButton = findViewById(R.id.buttonExpectOtp);
         Button logsButton = findViewById(R.id.buttonLogs);
         Button whitelistButton = findViewById(R.id.buttonWhitelist);
+        Button inboxButton = findViewById(R.id.buttonInbox);
+        Button settingsButton = findViewById(R.id.buttonSettings);
 
         shieldSwitch.setChecked(SettingsStore.isShieldOn(this));
         contactsOnlySwitch.setChecked(SettingsStore.isContactsOnly(this));
@@ -60,6 +62,8 @@ public class MainActivity extends AppCompatActivity {
 
         logsButton.setOnClickListener(v -> startActivity(new Intent(this, AttackLogActivity.class)));
         whitelistButton.setOnClickListener(v -> startActivity(new Intent(this, WhitelistActivity.class)));
+        inboxButton.setOnClickListener(v -> startActivity(new Intent(this, InboxActivity.class)));
+        settingsButton.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
 
         requestRuntimePermissions();
         requestDefaultSmsRole();
