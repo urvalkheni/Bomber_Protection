@@ -3,6 +3,7 @@ package com.smsshield.core.engine;
 import com.smsshield.core.config.DetectionConfig;
 import com.smsshield.core.detection.BurstDetector;
 import com.smsshield.core.detection.CampaignDetector;
+import com.smsshield.core.detection.CriticalMessageDetector;
 import com.smsshield.core.detection.EntropyAnalyzer;
 import com.smsshield.core.detection.SenderAnalyzer;
 import com.smsshield.core.detection.TemplateAnalyzer;
@@ -43,6 +44,7 @@ public final class CoreShieldEngine {
     private final SenderAnalyzer senderAnalyzer = new SenderAnalyzer();
     private final TemplateAnalyzer templateAnalyzer = new TemplateAnalyzer();
     private final CampaignDetector campaignDetector = new CampaignDetector();
+    private final CriticalMessageDetector criticalMessageDetector = new CriticalMessageDetector();
     private final OtpGroupManager otpGroupManager = new OtpGroupManager();
     private final RiskScorer riskScorer = new RiskScorer();
     private final TrustScorer trustScorer = new TrustScorer();
@@ -168,7 +170,28 @@ public final class CoreShieldEngine {
             burstDetector, otpGroupManager, trustPort, config
         );
 
-        if (decision.action == ShieldDecision.Action.ALLOW && hasOtpToken) {
+        CriticalMessageDetector.CriticalAssessment critical = criticalMessageDetector.analyze(safeBody);
+        if (critical.critical && trustPort.isFraudAlertEnabled()) {
+            String surfacedReason = critical.hasSuspiciousUrl
+                ? "critical_suspicious_" + critical.reason
+                : critical.reason;
+            decision = new ShieldDecision(
+                ShieldDecision.Action.ALLOW,
+                surfacedReason,
+                escalation,
+                panicMode,
+                cluster,
+                messageHash,
+                campaignId,
+                config.configVersion,
+                true,
+                critical.category.name(),
+                critical.reason,
+                critical.hasSuspiciousUrl
+            );
+        }
+
+        if (decision.action == ShieldDecision.Action.ALLOW && hasOtpToken && !decision.criticalAlert) {
             trustPolicy.recordSafeOtpOutcome(
                 safeSender, nowMs, escalation, riskScore, campaignLockMode,
                 trustedByWhitelist, trustedByLearned, trustedByContact,

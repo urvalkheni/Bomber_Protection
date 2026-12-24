@@ -59,10 +59,21 @@ public final class ShieldEngine {
         public final String cluster;
         public final String messageHash;
         public final String campaignId;
+        public final boolean criticalAlert;
+        public final String criticalCategory;
+        public final boolean criticalSuspiciousUrl;
 
         public Decision(Action action, String reason, EscalationLevel escalation,
                         boolean panicMode, String cluster, String messageHash,
                         String campaignId) {
+            this(action, reason, escalation, panicMode, cluster, messageHash, campaignId,
+                false, "NONE", false);
+        }
+
+        public Decision(Action action, String reason, EscalationLevel escalation,
+                        boolean panicMode, String cluster, String messageHash,
+                        String campaignId, boolean criticalAlert, String criticalCategory,
+                        boolean criticalSuspiciousUrl) {
             this.action = action;
             this.reason = reason;
             this.escalation = escalation;
@@ -70,6 +81,9 @@ public final class ShieldEngine {
             this.cluster = cluster;
             this.messageHash = messageHash;
             this.campaignId = campaignId;
+            this.criticalAlert = criticalAlert;
+            this.criticalCategory = criticalCategory == null ? "NONE" : criticalCategory;
+            this.criticalSuspiciousUrl = criticalSuspiciousUrl;
         }
 
         public boolean shouldSuppressDelivery() {
@@ -139,7 +153,10 @@ public final class ShieldEngine {
             d.panicMode,
             d.cluster,
             d.messageHash,
-            d.campaignId
+            d.campaignId,
+            d.criticalAlert,
+            d.criticalCategory,
+            d.criticalSuspiciousUrl
         );
     }
 
@@ -305,6 +322,11 @@ public final class ShieldEngine {
                 || brand.contains("redmi")
                 || brand.contains("poco")
                 || manufacturer.contains("xiaomi");
+        }
+
+        @Override
+        public boolean isFraudAlertEnabled() {
+            return SettingsStore.isFraudAlertEnabled(context);
         }
     }
 

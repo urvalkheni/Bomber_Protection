@@ -52,7 +52,18 @@ public final class SmsDeliveryCoordinator {
 
         boolean inserted = SmsInboxWriter.insertIfNotDuplicate(context, sender, body, receivedAtMs, subId);
         if (inserted) {
-            IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
+            if (decision.criticalAlert && SettingsStore.isFraudAlertEnabled(context)) {
+                FraudAlertNotifier.notifyCriticalAlert(
+                    context,
+                    sender,
+                    decision.criticalCategory,
+                    decision.panicMode,
+                    decision.criticalSuspiciousUrl,
+                    receivedAtMs
+                );
+            } else {
+                IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
+            }
         }
         updateJournalStatus(context, journalId, "DELIVERED", System.currentTimeMillis());
         safeLog(
@@ -78,7 +89,18 @@ public final class SmsDeliveryCoordinator {
                                         long receivedAtMs, int subId, String reason, long journalId) {
         boolean inserted = SmsInboxWriter.insertIfNotDuplicate(context, sender, body, receivedAtMs, subId);
         if (inserted) {
-            IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
+            if (decision.criticalAlert && SettingsStore.isFraudAlertEnabled(context)) {
+                FraudAlertNotifier.notifyCriticalAlert(
+                    context,
+                    sender,
+                    decision.criticalCategory,
+                    decision.panicMode,
+                    decision.criticalSuspiciousUrl,
+                    receivedAtMs
+                );
+            } else {
+                IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
+            }
         }
         updateJournalStatus(context, journalId, "FAILED_OPEN", System.currentTimeMillis());
         safeLog(

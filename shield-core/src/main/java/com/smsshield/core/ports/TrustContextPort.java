@@ -45,4 +45,8 @@ public interface TrustContextPort {
     long getAttackCooldownMs();
 
     boolean isMiuiHyperOsDevice();
+
+    default boolean isFraudAlertEnabled() {
+        return true;
+    }
 }
