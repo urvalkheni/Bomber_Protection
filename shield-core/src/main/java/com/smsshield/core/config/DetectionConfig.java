@@ -5,14 +5,16 @@ package com.smsshield.core.config;
  * Preserves the exact V2 baseline defaults from {@code ShieldEngine}.
  */
 public final class DetectionConfig {
-    public static final String DEFAULT_CONFIG_VERSION = "v2-baseline-1";
+    public static final String DEFAULT_CONFIG_VERSION = "v3-norm-1";
 
     public final String configVersion;
     public final long window60sMs;
     public final long window120sMs;
+    public final long window300sMs;
     public final long otpSelectionWindowMs;
     public final long protectedLateOverrideWindowMs;
     public final long recoveryWindowMs;
+    public final double nearTemplateJaccardThreshold;
 
     public final int suspiciousLimit60s;
     public final int attackLimit120s;
@@ -38,9 +40,11 @@ public final class DetectionConfig {
         this.configVersion = configVersion;
         this.window60sMs = 60_000L;
         this.window120sMs = 120_000L;
+        this.window300sMs = 300_000L;
         this.otpSelectionWindowMs = 120_000L;
         this.protectedLateOverrideWindowMs = 60_000L;
         this.recoveryWindowMs = 120_000L;
+        this.nearTemplateJaccardThreshold = 0.75d;
 
         this.suspiciousLimit60s = 6;
         this.attackLimit120s = 10;

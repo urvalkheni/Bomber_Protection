@@ -94,14 +94,18 @@ public final class CoreShieldEngine {
         );
 
         burstDetector.record(cluster, nowMs, config);
-        templateAnalyzer.record(otpGroupKey, safeSender, nowMs, config);
+        templateAnalyzer.record(otpGroupKey, safeSender, safeBody, nowMs, config);
         entropyAnalyzer.record(safeSender, nowMs, config);
         recordRecentEvent(safeSender, cluster, otpGroupKey, nowMs);
 
         int globalCount60 = burstDetector.globalCount60();
         int globalCount120 = burstDetector.globalCount120();
+        int globalCount300 = burstDetector.globalCount300();
         int clusterCount120 = burstDetector.clusterCount120(cluster);
-        int templateCount120 = templateAnalyzer.templateCount120(otpGroupKey);
+        int templateCount120 = Math.max(
+            templateAnalyzer.templateCount120(otpGroupKey),
+            templateAnalyzer.nearTemplateCount(safeBody, nowMs, config)
+        );
         int templateUniqueSenders = templateAnalyzer.uniqueTemplateSenders(otpGroupKey, nowMs, config);
 
         EntropyAnalyzer.EntropySnapshot entropy = entropyAnalyzer.snapshot(nowMs, config);

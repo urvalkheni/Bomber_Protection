@@ -4,13 +4,16 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Normalizes sender IDs, clusters, enterprise DLT patterns, and service identities.
+ * Normalizes sender IDs, clusters, enterprise DLT patterns, and service identities
+ * while leaving original sender strings intact.
  */
 public final class SenderNormalizer {
-    private static final Pattern ENTERPRISE_PATTERN = Pattern.compile("^[A-Z]{2}-[A-Z0-9]+$");
+    private static final Pattern ENTERPRISE_PATTERN = Pattern.compile("^[A-Z]{2}-[A-Z0-9]+(?:-[STPG])?$");
+    private static final Pattern DLT_HEADER_PATTERN = Pattern.compile("^(?:[A-Z]{2}-)?([A-Z0-9]{3,11})(?:-[STPG])?$");
 
     private static final Set<String> TRUSTED_SERVICE_TOKENS = new HashSet<>(Arrays.asList(
         "HDFC", "SBI", "ICICI", "AXIS", "KOTAK", "PNB", "BOB", "IDFC", "CANARA", "YESBNK",
@@ -46,11 +49,29 @@ public final class SenderNormalizer {
         return "UNKNOWN";
     }
 
+    public static String extractDltCoreId(String sender) {
+        if (sender == null) {
+            return "";
+        }
+        String upper = sender.trim().toUpperCase(Locale.US);
+        if (upper.isEmpty() || upper.matches("^[0-9+\\-\\s]+$")) {
+            return "";
+        }
+        Matcher m = DLT_HEADER_PATTERN.matcher(upper);
+        if (m.matches()) {
+            String core = m.group(1);
+            if (core != null && !core.matches("^[0-9]+$")) {
+                return core;
+            }
+        }
+        return "";
+    }
+
     public static boolean isEnterpriseSenderFormat(String sender) {
         if (sender == null || sender.isEmpty()) {
             return false;
         }
-        return ENTERPRISE_PATTERN.matcher(sender.toUpperCase(Locale.US)).matches();
+        return ENTERPRISE_PATTERN.matcher(sender.trim().toUpperCase(Locale.US)).matches();
     }
 
     public static boolean isKnownServiceSender(String sender, String cluster) {
@@ -77,8 +98,14 @@ public final class SenderNormalizer {
         if (!token.isEmpty()) {
             return token.toLowerCase(Locale.US);
         }
+        String dltCore = extractDltCoreId(sender);
+        if (!dltCore.isEmpty()) {
+            return dltCore.toLowerCase(Locale.US);
+        }
         String normalizedCluster = normalizeSenderToken(cluster);
-        if (!normalizedCluster.isEmpty()) {
+        if (!normalizedCluster.isEmpty()
+            && !"NUMERIC".equals(normalizedCluster)
+            && !"UNKNOWN".equals(normalizedCluster)) {
             return normalizedCluster.toLowerCase(Locale.US);
         }
         String normalizedSender = normalizeSenderToken(sender);
