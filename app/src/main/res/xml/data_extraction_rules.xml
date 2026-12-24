@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="shield.db" />
+        <exclude domain="database" path="shield.db-wal" />
+        <exclude domain="database" path="shield.db-shm" />
+        <exclude domain="sharedpref" path="shield_settings.xml" />
+        <exclude domain="sharedpref" path="otp_filter_notifications.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="shield.db" />
+        <exclude domain="sharedpref" path="shield_settings.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -54,6 +54,7 @@ public final class IncomingSmsNotifier {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(displayBody))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE);
 

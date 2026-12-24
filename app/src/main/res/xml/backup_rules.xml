@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <exclude domain="sharedpref" path="attack_logs.xml" />
+    <exclude domain="database" path="shield.db" />
+    <exclude domain="database" path="shield.db-wal" />
+    <exclude domain="database" path="shield.db-shm" />
+    <exclude domain="sharedpref" path="shield_settings.xml" />
+    <exclude domain="sharedpref" path="otp_filter_notifications.xml" />
 </full-backup-content>
