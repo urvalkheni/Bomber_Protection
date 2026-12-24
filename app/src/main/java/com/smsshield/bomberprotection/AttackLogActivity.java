@@ -1,5 +1,7 @@
 package com.smsshield.bomberprotection;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.widget.ArrayAdapter;
@@ -29,6 +31,8 @@ public class AttackLogActivity extends AppCompatActivity {
         listView = findViewById(R.id.listLogs);
         Button exportCsv = findViewById(R.id.buttonExportCsv);
         Button exportJson = findViewById(R.id.buttonExportJson);
+
+        findViewById(R.id.buttonReporting).setOnClickListener(v -> showReportingOptions());
 
         exportCsv.setOnClickListener(v -> AppExecutors.io().execute(() -> {
             try {
@@ -114,6 +118,27 @@ public class AttackLogActivity extends AppCompatActivity {
         });
 
         loadLogsAsync();
+    }
+
+    private void showReportingOptions() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.reporting_title)
+            .setItems(R.array.reporting_options, (dialog, option) -> {
+                Intent intent = switch (option) {
+                    case 0 -> ReportingHelper.build1909SmsIntent();
+                    case 1 -> ReportingHelper.build1930DialIntent();
+                    case 2 -> ReportingHelper.buildPortalIntent(ReportingHelper.CHAKSHU_URL);
+                    case 3 -> ReportingHelper.buildPortalIntent(ReportingHelper.CYBERCRIME_URL);
+                    default -> throw new IllegalArgumentException("Unknown reporting option");
+                };
+                try {
+                    startActivity(intent);
+                } catch (ActivityNotFoundException unavailable) {
+                    Toast.makeText(this, R.string.reporting_no_handler, Toast.LENGTH_SHORT).show();
+                }
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
     }
 
     private void loadLogsAsync() {

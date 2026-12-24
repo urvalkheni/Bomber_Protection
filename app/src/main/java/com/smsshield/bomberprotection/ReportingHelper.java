@@ -14,13 +14,8 @@ public final class ReportingHelper {
     private ReportingHelper() {
     }
 
-    public static Intent build1909SmsIntent(String topSender) {
-        String safeSender = (topSender == null || topSender.trim().isEmpty())
-            ? "UNKNOWN"
-            : topSender.trim();
-        Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:1909"));
-        intent.putExtra("sms_body", "Spam " + safeSender + " SMS flood harassment");
-        return intent;
+    public static Intent build1909SmsIntent() {
+        return new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:1909"));
     }
 
     public static Intent build1930DialIntent() {

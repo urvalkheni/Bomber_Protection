@@ -84,4 +84,12 @@
     <string name="wipe_data_done">All local SMS Shield data erased.</string>
     <string name="diagnostics_template">Health: %1$s\nMode: %2$s\nOEM: %3$s (API %4$d)\nDefault SMS Role: %5$s\nCall Screening Role: %6$s\nNotification Listener: %7$s\nBattery Exempt: %8$s\nGuidance: %9$s</string>
     <string name="diagnostics_all_ok">All core protections operational.</string>
+    <string name="reporting_title">Reporting options in India</string>
+    <string name="reporting_no_handler">No app is available to open this option</string>
+    <string-array name="reporting_options">
+        <item>Open SMS composer for 1909</item>
+        <item>Open dialer for 1930</item>
+        <item>Open Chakshu in browser</item>
+        <item>Open the cybercrime portal in browser</item>
+    </string-array>
 </resources>

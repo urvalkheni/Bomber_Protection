@@ -152,6 +152,13 @@ public final class CoreShieldEngine {
             senderSuccessCount, senderRecentCount, behavioralTrustPromotion
         );
 
+        if (config.adaptiveEnabled && stateRepo != null && anomalyDetector.getBaseline(safeSimContext) == null) {
+            try {
+                anomalyDetector.restoreBaseline(safeSimContext, stateRepo.loadBaseline(safeSimContext), nowMs);
+            } catch (RuntimeException ignored) {
+                // Use the cold baseline if storage is unavailable.
+            }
+        }
         AnomalyDetector.AnomalyAssessment anomaly = anomalyDetector.evaluate(
             safeSimContext, globalCount60, nowMs,
             trustPort.isDeviceLocked(), hasOtpToken, config
@@ -218,9 +225,16 @@ public final class CoreShieldEngine {
 
         reputationRepo.recordDecision(cluster, decision.action, nowMs);
         campaignRepo.recordCampaign(campaignId, messageHash, cluster, escalation, templateUniqueSenders, nowMs);
-        anomalyDetector.recordOutcome(
+        boolean baselineChanged = anomalyDetector.recordOutcome(
             safeSimContext, globalCount60, nowMs, escalation, riskScore, campaignLockMode, config
         );
+        if (stateRepo != null && baselineChanged) {
+            try {
+                stateRepo.saveBaseline(anomalyDetector.getBaseline(safeSimContext));
+            } catch (RuntimeException ignored) {
+                // Baseline persistence must not change the delivery decision.
+            }
+        }
         persistStateSafely(stateRepo, trustPort, nowMs);
         return decision;
     }

@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         BehavioralBaselineEntity.class,
         ProtectionIncidentEntity.class
     },
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 public abstract class ShieldDatabase extends RoomDatabase {
@@ -71,6 +71,16 @@ public abstract class ShieldDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE behavioral_baselines ADD COLUMN calmRatesJson TEXT NOT NULL DEFAULT '[]'");
+            db.execSQL("ALTER TABLE protection_incidents ADD COLUMN senderKeysJson TEXT NOT NULL DEFAULT '[]'");
+            db.execSQL("ALTER TABLE protection_incidents ADD COLUMN recoveredAtMs INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE protection_incidents ADD COLUMN closedAtMs INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     public abstract AttackLogDao attackLogDao();
 
     public abstract SenderClusterReputationDao senderClusterReputationDao();
@@ -97,7 +107,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         ShieldDatabase.class,
                         "shield.db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                         .build();
                 }
             }

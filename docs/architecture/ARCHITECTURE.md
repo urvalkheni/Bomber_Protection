@@ -20,3 +20,7 @@
 
 ## 2. Dependency Rule
 `app` → `shield-core`. `shield-core` has **zero** imports from `android.*` or `androidx.*` and builds/tests independently on a standard JVM via `./gradlew :shield-core:test`.
+
+## 3. Android maintenance and incident state
+
+`ShieldApplication` registers a persisted daily job to close idle incidents and expire aged forensic and completed delivery records. Pending deliveries remain eligible for reconciliation. The Android engine adapter persists incident lifecycle by template and SIM, and saves the adaptive baseline's bounded calm sample history. Reporting options in Attack Logs open user-selected system apps without attaching private logs.

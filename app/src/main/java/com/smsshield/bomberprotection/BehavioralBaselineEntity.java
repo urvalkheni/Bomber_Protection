@@ -1,6 +1,7 @@
 package com.smsshield.bomberprotection;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
@@ -14,4 +15,8 @@ public class BehavioralBaselineEntity {
     public double emaRatePerMin;
     public double madRatePerMin;
     public long lastUpdatedMs;
+
+    @NonNull
+    @ColumnInfo(defaultValue = "'[]'")
+    public String calmRatesJson = "[]";
 }

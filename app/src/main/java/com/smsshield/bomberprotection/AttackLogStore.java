@@ -313,7 +313,13 @@ public final class AttackLogStore {
 
     public static void enforceRetention(Context context, long nowMs) {
         long cutoffMs = nowMs - SettingsStore.getRetentionDays(context) * 86_400_000L;
-        ShieldDatabase.get(context).protectionIncidentDao().deleteOlderThan(cutoffMs);
+        ShieldDatabase db = ShieldDatabase.get(context);
+        db.runInTransaction(() -> {
+            db.attackLogDao().deleteOlderThan(cutoffMs);
+            CampaignIncidentStore.closeIdle(db.protectionIncidentDao(), nowMs);
+            db.protectionIncidentDao().deleteOlderThan(cutoffMs);
+            db.deliveryRecordDao().deleteCompletedOlderThan(cutoffMs);
+        });
     }
 
     public static void deleteAllForensicData(Context context) {

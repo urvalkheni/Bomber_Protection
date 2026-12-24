@@ -34,6 +34,12 @@
             android:text="@string/export_json" />
     </LinearLayout>
 
+    <Button
+        android:id="@+id/buttonReporting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/reporting_title" />
+
     <ListView
         android:id="@+id/listLogs"
         android:layout_width="match_parent"

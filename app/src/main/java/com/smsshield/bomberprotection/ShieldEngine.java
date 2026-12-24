@@ -19,6 +19,7 @@ import com.smsshield.core.ports.ReputationRepository;
 import com.smsshield.core.ports.StateRepository;
 import com.smsshield.core.ports.TrustContextPort;
 import com.smsshield.core.state.EngineStateSnapshot;
+import com.smsshield.core.detection.AnomalyDetector.SimBaseline;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -131,6 +132,11 @@ public final class ShieldEngine {
             new AndroidCampaignRepository(appContext),
             new AndroidStateRepository(appContext)
         );
+        try {
+            CampaignIncidentStore.record(appContext, sender, simContext, coreDecision, nowMs);
+        } catch (RuntimeException ignored) {
+            // Incident telemetry must not interfere with delivery.
+        }
         return toAndroidDecision(coreDecision);
     }
 
@@ -433,6 +439,40 @@ public final class ShieldEngine {
 
         AndroidStateRepository(Context context) {
             this.context = context;
+        }
+
+        @Override
+        public SimBaseline loadBaseline(String simContext) {
+            BehavioralBaselineEntity row = ShieldDatabase.get(context).behavioralBaselineDao().bySim(simContext);
+            if (row == null) {
+                return null;
+            }
+            SimBaseline baseline = new SimBaseline(row.simContext);
+            baseline.sampleCount = row.sampleCount;
+            baseline.emaRatePerMin = row.emaRatePerMin;
+            baseline.madRatePerMin = row.madRatePerMin;
+            baseline.lastCalmTimestampMs = row.lastUpdatedMs;
+            try {
+                JSONArray rates = new JSONArray(row.calmRatesJson);
+                for (int i = 0; i < rates.length(); i++) {
+                    baseline.recentCalmRates.add(rates.getDouble(i));
+                }
+                return baseline;
+            } catch (org.json.JSONException invalidBaseline) {
+                return null;
+            }
+        }
+
+        @Override
+        public void saveBaseline(SimBaseline baseline) {
+            BehavioralBaselineEntity row = new BehavioralBaselineEntity();
+            row.simContext = baseline.simContext;
+            row.sampleCount = baseline.sampleCount;
+            row.emaRatePerMin = baseline.emaRatePerMin;
+            row.madRatePerMin = baseline.madRatePerMin;
+            row.lastUpdatedMs = baseline.lastCalmTimestampMs;
+            row.calmRatesJson = new JSONArray(baseline.recentCalmRates).toString();
+            ShieldDatabase.get(context).behavioralBaselineDao().upsert(row);
         }
 
         @Override
