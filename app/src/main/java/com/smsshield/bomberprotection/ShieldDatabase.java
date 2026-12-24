@@ -16,9 +16,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         EngineStateEntity.class,
         RecentEventEntity.class,
         DeliveryRecordEntity.class,
-        CallEventEntity.class
+        CallEventEntity.class,
+        BehavioralBaselineEntity.class
     },
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 public abstract class ShieldDatabase extends RoomDatabase {
@@ -53,6 +54,13 @@ public abstract class ShieldDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS behavioral_baselines (simContext TEXT NOT NULL, sampleCount INTEGER NOT NULL, emaRatePerMin REAL NOT NULL, madRatePerMin REAL NOT NULL, lastUpdatedMs INTEGER NOT NULL, PRIMARY KEY(simContext))");
+        }
+    };
+
     public abstract AttackLogDao attackLogDao();
 
     public abstract SenderClusterReputationDao senderClusterReputationDao();
@@ -67,6 +75,8 @@ public abstract class ShieldDatabase extends RoomDatabase {
 
     public abstract CallEventDao callEventDao();
 
+    public abstract BehavioralBaselineDao behavioralBaselineDao();
+
     public static ShieldDatabase get(Context context) {
         if (instance == null) {
             synchronized (ShieldDatabase.class) {
@@ -75,7 +85,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         ShieldDatabase.class,
                         "shield.db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                         .build();
                 }
             }
