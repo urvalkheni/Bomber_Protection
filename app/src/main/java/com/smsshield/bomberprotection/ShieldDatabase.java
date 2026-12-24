@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 public abstract class ShieldDatabase extends RoomDatabase {
     private static volatile ShieldDatabase instance;
 
-    private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
         @Override
         public void migrate(SupportSQLiteDatabase db) {
             db.execSQL("ALTER TABLE attack_logs ADD COLUMN campaignId TEXT NOT NULL DEFAULT ''");
@@ -50,5 +50,14 @@ public abstract class ShieldDatabase extends RoomDatabase {
             }
         }
         return instance;
+    }
+
+    static void resetForTest() {
+        synchronized (ShieldDatabase.class) {
+            if (instance != null) {
+                instance.close();
+                instance = null;
+            }
+        }
     }
 }
