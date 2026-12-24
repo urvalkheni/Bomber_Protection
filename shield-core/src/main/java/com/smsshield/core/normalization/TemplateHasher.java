@@ -3,12 +3,15 @@ package com.smsshield.core.normalization;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Generates digit-stripped template hashes, campaign IDs, and domain extractions.
+ * Generates digit-stripped template hashes, Jaccard similarity, campaign IDs, and domain extractions.
  */
 public final class TemplateHasher {
     private static final Pattern DOMAIN_PATTERN = Pattern.compile("\\b(?:https?://)?(?:[a-z0-9-]+\\.)+[a-z]{2,}\\b", Pattern.CASE_INSENSITIVE);
@@ -18,17 +21,19 @@ public final class TemplateHasher {
     }
 
     public static boolean containsDomain(String body) {
-        if (body == null || body.isEmpty()) {
+        String normalized = MessageNormalizer.normalizeForAnalysis(body);
+        if (normalized.isEmpty()) {
             return false;
         }
-        return DOMAIN_PATTERN.matcher(body).find();
+        return DOMAIN_PATTERN.matcher(normalized).find();
     }
 
     public static String extractDomain(String body) {
-        if (body == null || body.isEmpty()) {
+        String normalizedBody = MessageNormalizer.normalizeForAnalysis(body);
+        if (normalizedBody.isEmpty()) {
             return "";
         }
-        Matcher matcher = URL_DOMAIN_CAPTURE_PATTERN.matcher(body);
+        Matcher matcher = URL_DOMAIN_CAPTURE_PATTERN.matcher(normalizedBody);
         if (!matcher.find()) {
             return "";
         }
@@ -44,16 +49,7 @@ public final class TemplateHasher {
     }
 
     public static String messageHash(String body) {
-        String safeBody = body == null ? "" : body;
-        String canonical = safeBody.toLowerCase(Locale.US)
-            .replaceAll("\\d", "")
-            .replaceAll("\\s+", " ")
-            .trim();
-
-        if (canonical.isEmpty()) {
-            canonical = "empty";
-        }
-
+        String canonical = MessageNormalizer.canonicalTemplateText(body);
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] bytes = digest.digest(canonical.getBytes(StandardCharsets.UTF_8));
@@ -65,6 +61,28 @@ public final class TemplateHasher {
         } catch (NoSuchAlgorithmException e) {
             return "otp_template_" + Integer.toHexString(canonical.hashCode());
         }
+    }
+
+    public static double jaccardSimilarity(String canonicalA, String canonicalB) {
+        if (canonicalA == null || canonicalB == null || canonicalA.isEmpty() || canonicalB.isEmpty()) {
+            return 0.0d;
+        }
+        if (canonicalA.equals(canonicalB)) {
+            return 1.0d;
+        }
+        Set<String> tokensA = new HashSet<>(Arrays.asList(canonicalA.split("\\s+")));
+        Set<String> tokensB = new HashSet<>(Arrays.asList(canonicalB.split("\\s+")));
+        if (tokensA.isEmpty() || tokensB.isEmpty()) {
+            return 0.0d;
+        }
+        int intersection = 0;
+        for (String t : tokensA) {
+            if (tokensB.contains(t)) {
+                intersection++;
+            }
+        }
+        int union = tokensA.size() + tokensB.size() - intersection;
+        return union == 0 ? 0.0d : (double) intersection / (double) union;
     }
 
     public static String buildOtpGroupKey(String messageHash, String serviceIdentity, String simContext) {

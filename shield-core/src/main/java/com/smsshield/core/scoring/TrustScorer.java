@@ -50,7 +50,7 @@ public final class TrustScorer {
             score -= 12;
         }
 
-        if (ctx.entropyRatio > 0.70d) {
+        if (ctx.totalEntropyEvents > 5 && ctx.entropyRatio > 0.70d) {
             score -= 20;
         }
         if (ctx.reputationRisk >= 2) {

@@ -1,6 +1,8 @@
 package com.smsshield.core.detection;
 
 import com.smsshield.core.config.DetectionConfig;
+import com.smsshield.core.normalization.MessageNormalizer;
+import com.smsshield.core.normalization.TemplateHasher;
 import com.smsshield.core.state.SlidingWindow;
 
 import java.util.ArrayDeque;
@@ -12,13 +14,31 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Tracks template reuse and distinct sender counts per OTP template group.
+ * Tracks exact template reuse, distinct sender counts per OTP template group,
+ * and bounded near-template Jaccard similarity.
  */
 public final class TemplateAnalyzer {
+    private static final int MAX_RECENT_CANONICAL_TEMPLATES = 50;
+
+    private static final class CanonicalSample {
+        final String canonicalText;
+        final long timeMs;
+
+        CanonicalSample(String canonicalText, long timeMs) {
+            this.canonicalText = canonicalText;
+            this.timeMs = timeMs;
+        }
+    }
+
     private final Map<String, Deque<Long>> template120 = new HashMap<>();
     private final Map<String, Deque<SlidingWindow.SenderEvent>> templateSender120 = new HashMap<>();
+    private final Deque<CanonicalSample> recentCanonical120 = new ArrayDeque<>();
 
     public void record(String otpGroupKey, String sender, long nowMs, DetectionConfig config) {
+        record(otpGroupKey, sender, "", nowMs, config);
+    }
+
+    public void record(String otpGroupKey, String sender, String rawBody, long nowMs, DetectionConfig config) {
         SlidingWindow.pushTime(
             template120.computeIfAbsent(otpGroupKey, k -> new ArrayDeque<>()),
             nowMs,
@@ -29,7 +49,33 @@ public final class TemplateAnalyzer {
         SlidingWindow.trimSenderEvents(senderQueue, nowMs, config.window120sMs);
         senderQueue.addLast(new SlidingWindow.SenderEvent(sender, nowMs));
 
+        if (rawBody != null && !rawBody.isEmpty()) {
+            String canonical = MessageNormalizer.canonicalTemplateText(rawBody);
+            if (!"empty".equals(canonical)) {
+                trimCanonical(nowMs, config.window120sMs);
+                if (recentCanonical120.size() >= MAX_RECENT_CANONICAL_TEMPLATES) {
+                    recentCanonical120.removeFirst();
+                }
+                recentCanonical120.addLast(new CanonicalSample(canonical, nowMs));
+            }
+        }
+
         trimMaps(nowMs, config.window120sMs);
+    }
+
+    public int nearTemplateCount(String rawBody, long nowMs, DetectionConfig config) {
+        trimCanonical(nowMs, config.window120sMs);
+        String target = MessageNormalizer.canonicalTemplateText(rawBody);
+        if ("empty".equals(target)) {
+            return 0;
+        }
+        int matches = 0;
+        for (CanonicalSample sample : recentCanonical120) {
+            if (TemplateHasher.jaccardSimilarity(target, sample.canonicalText) >= config.nearTemplateJaccardThreshold) {
+                matches++;
+            }
+        }
+        return matches;
     }
 
     public int templateCount120(String otpGroupKey) {
@@ -53,6 +99,13 @@ public final class TemplateAnalyzer {
     public void reset() {
         template120.clear();
         templateSender120.clear();
+        recentCanonical120.clear();
+    }
+
+    private void trimCanonical(long nowMs, long windowMs) {
+        while (!recentCanonical120.isEmpty() && nowMs - recentCanonical120.peekFirst().timeMs > windowMs) {
+            recentCanonical120.removeFirst();
+        }
     }
 
     private void trimMaps(long nowMs, long windowMs) {
