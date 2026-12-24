@@ -6,7 +6,9 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
@@ -26,6 +28,8 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ShieldEngineCharacterizationTest {
+    @Rule public final TestRule offMainThread = SmsTestSupport.runOffMainThread();
+
     private Context context;
     private AtomicLong testClockMs;
 

@@ -40,10 +40,12 @@ import static org.mockito.Mockito.when;
 @Config(sdk = 34)
 public class SmsReceiverAndLifecycleTest {
     private Context context;
+    private SmsTestSupport.InboxProvider inbox;
 
     @Before
     public void setUp() {
         context = ApplicationProvider.getApplicationContext();
+        inbox = SmsTestSupport.installInbox();
         ShieldDatabase.resetForTest();
         context.deleteDatabase("shield.db");
         ShieldEngine.resetForTest();
@@ -87,6 +89,25 @@ public class SmsReceiverAndLifecycleTest {
 
         assertTrue(SmsInboxWriter.existsInInbox(context, "+15550101234", "See you at 6pm", now - 5_000L));
         assertFalse(SmsInboxWriter.insertIfNotDuplicate(context, "+15550101234", "See you at 6pm", now + 1_000L, 1));
+    }
+
+    @Test
+    public void failOpen_retriesAfterProviderFailureWithoutAnEngineDecision() throws Exception {
+        long now = System.currentTimeMillis();
+        inbox.unavailable = true;
+
+        runOnIo(() -> {
+            SmsDeliveryCoordinator.deliverFailOpen(
+                context, "+15550101235", "Call me after lunch", now, 1, "test_fail_open"
+            );
+            assertEquals(1, ShieldDatabase.get(context).deliveryRecordDao().pendingOlderThan(now).size());
+            assertEquals(0, SmsDeliveryCoordinator.reconcilePendingDeliveries(context, now + 6_000L));
+
+            inbox.unavailable = false;
+            assertEquals(1, SmsDeliveryCoordinator.reconcilePendingDeliveries(context, now + 7_000L));
+            assertEquals(0, SmsDeliveryCoordinator.reconcilePendingDeliveries(context, now + 8_000L));
+            return null;
+        });
     }
 
     @Test

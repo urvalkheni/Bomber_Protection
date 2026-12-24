@@ -19,6 +19,10 @@ import java.util.Map;
  * with duplicate-delivery prevention.
  */
 public final class SmsInboxWriter {
+    enum WriteResult {
+        INSERTED, ALREADY_PRESENT, FAILED
+    }
+
     private static final long DUPLICATE_WINDOW_MS = 10_000L;
     private static final int MAX_RECENT_KEYS = 200;
 
@@ -32,8 +36,13 @@ public final class SmsInboxWriter {
     private SmsInboxWriter() {
     }
 
-    public static synchronized boolean insertIfNotDuplicate(Context context, String sender, String body,
-                                                            long timestampMs, int subId) {
+    public static boolean insertIfNotDuplicate(Context context, String sender, String body,
+                                               long timestampMs, int subId) {
+        return write(context, sender, body, timestampMs, subId) == WriteResult.INSERTED;
+    }
+
+    static synchronized WriteResult write(Context context, String sender, String body,
+                                          long timestampMs, int subId) {
         String safeSender = sender == null ? "" : sender.trim();
         String safeBody = body == null ? "" : body;
         long safeTime = timestampMs > 0L ? timestampMs : System.currentTimeMillis();
@@ -41,12 +50,12 @@ public final class SmsInboxWriter {
         String dedupKey = buildDedupKey(safeSender, safeBody);
         Long previousMs = RECENT_WRITES.get(dedupKey);
         if (previousMs != null && (safeTime - previousMs) <= DUPLICATE_WINDOW_MS) {
-            return false;
+            return WriteResult.ALREADY_PRESENT;
         }
 
         if (existsInInbox(context, safeSender, safeBody, safeTime - DUPLICATE_WINDOW_MS)) {
             RECENT_WRITES.put(dedupKey, safeTime);
-            return false;
+            return WriteResult.ALREADY_PRESENT;
         }
 
         ContentValues values = new ContentValues();
@@ -65,11 +74,11 @@ public final class SmsInboxWriter {
             Uri inserted = context.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, values);
             if (inserted != null) {
                 RECENT_WRITES.put(dedupKey, safeTime);
-                return true;
+                return WriteResult.INSERTED;
             }
         } catch (Exception ignored) {
         }
-        return false;
+        return WriteResult.FAILED;
     }
 
     public static boolean existsInInbox(Context context, String sender, String body, long sinceMs) {
