@@ -2,9 +2,9 @@
 Android SMS flood-defense app that helps reduce OTP and spam bomber attacks by filtering suspicious inbound SMS traffic in real time.
 
 ## 1. Title + Tagline
-SMS Shield (Bomber Protection)
+SMS Shield (`Bomber_Protection` v3.0.0)
 
-Real-time SMS filtering and quarantine system for Android, designed to reduce OTP flood abuse and sender-rotation spam.
+Offline-first, privacy-preserving SMS & call-bombing defense for Android, powered by a pure-Java 17 `shield-core` engine with zero `INTERNET` permissions.
 
 ## 2. 🚀 Overview
 SMS Shield is an Android app built to detect suspicious incoming SMS patterns and decide whether to allow, silence, or quarantine messages.
