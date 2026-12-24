@@ -1,6 +1,7 @@
 package com.smsshield.bomberprotection;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
@@ -36,4 +37,14 @@ public class ProtectionIncidentEntity {
     public int suppressedCount;
     public int uniqueSenderCount;
     public int recurrenceCount;
+
+    @NonNull
+    @ColumnInfo(defaultValue = "'[]'")
+    public String senderKeysJson = "[]";
+
+    @ColumnInfo(defaultValue = "0")
+    public long recoveredAtMs;
+
+    @ColumnInfo(defaultValue = "0")
+    public long closedAtMs;
 }

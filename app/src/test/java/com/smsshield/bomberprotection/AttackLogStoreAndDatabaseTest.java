@@ -96,6 +96,13 @@ public class AttackLogStoreAndDatabaseTest {
             try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name = 'protection_incidents'")) {
                 assertEquals(1, c.getCount());
             }
+
+            db.execSQL("INSERT INTO behavioral_baselines VALUES ('slot_0', 5, 1.0, 0.5, 1000)");
+            ShieldDatabase.MIGRATION_6_7.migrate(db);
+            try (android.database.Cursor c = db.query("SELECT calmRatesJson FROM behavioral_baselines WHERE simContext = 'slot_0'")) {
+                assertTrue(c.moveToFirst());
+                assertEquals("[]", c.getString(0));
+            }
         } finally {
             context.deleteDatabase("migration_test.db");
         }

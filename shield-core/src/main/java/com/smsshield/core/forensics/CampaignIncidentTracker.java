@@ -15,7 +15,8 @@ import java.util.Set;
  */
 public final class CampaignIncidentTracker {
     private static final int MAX_INCIDENTS = 100;
-    private static final long INCIDENT_IDLE_CLOSE_MS = 10L * 60_000L;
+    public static final long INCIDENT_IDLE_CLOSE_MS = 10L * 60_000L;
+    private static final int MAX_UNIQUE_SENDERS = 200;
 
     public enum Status {
         ACTIVE,
@@ -41,8 +42,8 @@ public final class CampaignIncidentTracker {
         public final Set<String> uniqueSenders = new HashSet<>();
         public final Set<String> simContexts = new HashSet<>();
 
-        IncidentRecord(String incidentKey, String messageHash, String topCluster,
-                       String configVersion, long startedAtMs) {
+        public IncidentRecord(String incidentKey, String messageHash, String topCluster,
+                              String configVersion, long startedAtMs) {
             this.incidentKey = incidentKey;
             this.messageHash = messageHash;
             this.topCluster = topCluster;
@@ -65,9 +66,14 @@ public final class CampaignIncidentTracker {
     public synchronized IncidentRecord recordEvent(String messageHash, String sender, String cluster,
                                                    String simContext, ShieldDecision decision, long nowMs) {
         String key = (messageHash == null || messageHash.isEmpty()) ? "unknown" : messageHash;
+        return recordEvent(key, key, sender, cluster, simContext, decision, nowMs);
+    }
+
+    public synchronized IncidentRecord recordEvent(String key, String messageHash, String sender, String cluster,
+                                                   String simContext, ShieldDecision decision, long nowMs) {
         IncidentRecord record = incidents.get(key);
         if (record == null) {
-            record = new IncidentRecord(key, key, cluster, decision.configVersion, nowMs);
+            record = new IncidentRecord(key, messageHash, cluster, decision.configVersion, nowMs);
             incidents.put(key, record);
         } else if (record.status == Status.CLOSED) {
             record.recurrenceCount += 1;
@@ -80,7 +86,7 @@ public final class CampaignIncidentTracker {
         if (decision.shouldSuppressDelivery()) {
             record.suppressedCount += 1;
         }
-        if (sender != null && !sender.isEmpty()) {
+        if (sender != null && !sender.isEmpty() && record.uniqueSenders.size() < MAX_UNIQUE_SENDERS) {
             record.uniqueSenders.add(sender);
         }
         if (simContext != null && !simContext.isEmpty()) {
@@ -94,8 +100,15 @@ public final class CampaignIncidentTracker {
         if (decision.escalation == ShieldDecision.EscalationLevel.RECOVERY) {
             record.status = Status.RECOVERING;
             record.recoveredAtMs = nowMs;
+        } else if (decision.escalation == ShieldDecision.EscalationLevel.ATTACK
+            || decision.escalation == ShieldDecision.EscalationLevel.LOCKDOWN) {
+            record.status = Status.ACTIVE;
         }
         return record;
+    }
+
+    public synchronized void restore(IncidentRecord record) {
+        incidents.put(record.incidentKey, record);
     }
 
     public synchronized void closeIdleIncidents(long nowMs) {

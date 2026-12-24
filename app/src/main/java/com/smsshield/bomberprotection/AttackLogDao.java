@@ -17,6 +17,9 @@ public interface AttackLogDao {
     @Query("DELETE FROM attack_logs WHERE id NOT IN (SELECT id FROM attack_logs ORDER BY timestamp DESC LIMIT :keep)")
     void trimTo(int keep);
 
+    @Query("DELETE FROM attack_logs WHERE timestamp < :cutoffMs")
+    void deleteOlderThan(long cutoffMs);
+
     @Query("SELECT COUNT(*) FROM attack_logs WHERE timestamp >= :since AND action = :action")
     int countByActionSince(long since, String action);
 

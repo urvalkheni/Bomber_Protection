@@ -88,7 +88,7 @@ public final class AnomalyDetector {
         );
     }
 
-    public void recordOutcome(String simContext, int currentCount60, long nowMs,
+    public boolean recordOutcome(String simContext, int currentCount60, long nowMs,
                               ShieldDecision.EscalationLevel escalation,
                               int riskScore, boolean campaignLockMode,
                               DetectionConfig config) {
@@ -96,13 +96,13 @@ public final class AnomalyDetector {
             || escalation == ShieldDecision.EscalationLevel.LOCKDOWN) {
             postAttackElevatedUntilMs = Math.max(postAttackElevatedUntilMs, nowMs + POST_ATTACK_SENSITIVITY_MS);
             // Attack traffic must NEVER update calm baselines (anti-poisoning).
-            return;
+            return false;
         }
 
-        if (campaignLockMode
+        if (!config.adaptiveEnabled || campaignLockMode
             || escalation == ShieldDecision.EscalationLevel.RECOVERY
             || riskScore >= config.suspiciousScore) {
-            return;
+            return false;
         }
 
         SimBaseline baseline = baselinesBySim.computeIfAbsent(simContext, SimBaseline::new);
@@ -121,10 +121,22 @@ public final class AnomalyDetector {
         }
         baseline.recentCalmRates.addLast(observedRate);
         baseline.madRatePerMin = computeMad(baseline.recentCalmRates);
+        return true;
     }
 
     public SimBaseline getBaseline(String simContext) {
         return baselinesBySim.get(simContext);
+    }
+
+    public void restoreBaseline(String simContext, SimBaseline saved, long nowMs) {
+        if (saved == null || !simContext.equals(saved.simContext) || saved.sampleCount < 1
+            || saved.lastCalmTimestampMs > nowMs || saved.recentCalmRates.size() > MAX_SAMPLES_PER_SIM
+            || !Double.isFinite(saved.emaRatePerMin) || saved.emaRatePerMin < 0
+            || !Double.isFinite(saved.madRatePerMin) || saved.madRatePerMin < 0
+            || saved.recentCalmRates.stream().anyMatch(rate -> !Double.isFinite(rate) || rate < 0)) {
+            return;
+        }
+        baselinesBySim.put(simContext, saved);
     }
 
     public void reset() {

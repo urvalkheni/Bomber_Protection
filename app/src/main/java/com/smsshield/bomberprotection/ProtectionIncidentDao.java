@@ -9,11 +9,17 @@ import java.util.List;
 
 @Dao
 public interface ProtectionIncidentDao {
+    @Query("SELECT * FROM protection_incidents WHERE incidentId = :id")
+    ProtectionIncidentEntity byId(String id);
+
     @Query("SELECT * FROM protection_incidents ORDER BY lastSeenMs DESC LIMIT :limit")
     List<ProtectionIncidentEntity> recent(int limit);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsert(ProtectionIncidentEntity entity);
+
+    @Query("UPDATE protection_incidents SET status = 'CLOSED', closedAtMs = :nowMs WHERE status != 'CLOSED' AND lastSeenMs <= :cutoffMs")
+    void closeIdle(long cutoffMs, long nowMs);
 
     @Query("DELETE FROM protection_incidents WHERE lastSeenMs < :cutoffMs")
     void deleteOlderThan(long cutoffMs);
