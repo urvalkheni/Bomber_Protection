@@ -1,0 +1,56 @@
+name: Release Build & Verification
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Make scripts executable
+        run: chmod +x gradlew tools/apk_verification/verify_permissions.sh tools/apk_verification/verify_signature.sh
+
+      - name: Run shield-core JVM tests & Android unit tests
+        run: ./gradlew :shield-core:test testDebugUnitTest lintDebug --no-daemon
+
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Verify zero network permissions & generate checksums + dependency manifest
+        run: |
+          RELEASE_APK="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          ./tools/apk_verification/verify_permissions.sh "$RELEASE_APK"
+          ./tools/apk_verification/verify_signature.sh "$RELEASE_APK"
+          sha256sum "$RELEASE_APK" > SHA256SUMS.txt
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > sbom-dependencies.txt
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sms-shield-v3.0.0-release-artifacts
+          path: |
+            app/build/outputs/apk/release/*.apk
+            SHA256SUMS.txt
+            sbom-dependencies.txt
+          if-no-files-found: error
