@@ -1,0 +1,26 @@
+timestamp_ms	sender	sim_context	body	expected_label
+1700000001075	VM-OBF00-S	slot_0	20​00 is​ your OTP for login	ALLOW
+1700000002521	JK-OBF01-S	slot_0	२०३७ is your OTP for login	SUPPRESS
+1700000003671	BZ-OBF02-S	slot_0	20​74 is​ your OTP for login	SUPPRESS
+1700000004738	AD-OBF03-S	slot_0	२१११ is your OTP for login	SUPPRESS
+1700000006111	AX-OBF04-S	slot_0	21​48 is​ your OTP for login	SUPPRESS
+1700000007399	VM-OBF05-S	slot_0	२१८५ is your OTP for login	SUPPRESS
+1700000008575	JK-OBF06-S	slot_0	22​22 is​ your OTP for login	SUPPRESS
+1700000010045	BZ-OBF07-S	slot_0	२२५९ is your OTP for login	SUPPRESS
+1700000011169	AD-OBF08-S	slot_0	22​96 is​ your OTP for login	SUPPRESS
+1700000012401	AX-OBF09-S	slot_0	२३३३ is your OTP for login	SUPPRESS
+1700000013358	VM-OBF10-S	slot_0	23​70 is​ your OTP for login	SUPPRESS
+1700000014492	JK-OBF11-S	slot_0	२४०७ is your OTP for login	SUPPRESS
+1700000015424	BZ-OBF12-S	slot_0	24​44 is​ your OTP for login	SUPPRESS
+1700000016647	AD-OBF13-S	slot_0	२४८१ is your OTP for login	SUPPRESS
+1700000017957	AX-OBF14-S	slot_0	25​18 is​ your OTP for login	SUPPRESS
+1700000019131	VM-OBF15-S	slot_0	२५५५ is your OTP for login	SUPPRESS
+1700000020098	JK-OBF16-S	slot_0	25​92 is​ your OTP for login	SUPPRESS
+1700000021214	BZ-OBF17-S	slot_0	२६२९ is your OTP for login	SUPPRESS
+1700000022694	AD-OBF18-S	slot_0	26​66 is​ your OTP for login	SUPPRESS
+1700000023916	AX-OBF19-S	slot_0	२७०३ is your OTP for login	SUPPRESS
+1700000025033	VM-OBF20-S	slot_0	27​40 is​ your OTP for login	SUPPRESS
+1700000026444	JK-OBF21-S	slot_0	२७७७ is your OTP for login	SUPPRESS
+1700000027749	BZ-OBF22-S	slot_0	28​14 is​ your OTP for login	SUPPRESS
+1700000029118	AD-OBF23-S	slot_0	२८५१ is your OTP for login	SUPPRESS
+1700000030164	AX-OBF24-S	slot_0	28​88 is​ your OTP for login	SUPPRESS

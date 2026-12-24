@@ -1,0 +1,140 @@
+{
+  "adaptive": {
+    "mode": "adaptive",
+    "tp": 77,
+    "fp": 0,
+    "tn": 54,
+    "fn": 14,
+    "precision": 1.0,
+    "recall": 0.8462,
+    "f1": 0.9167,
+    "false_positive_rate": 0.0,
+    "critical_preserved": 2,
+    "critical_total": 2,
+    "latency_ms": {
+      "p50": 0.5821,
+      "p95": 1.775,
+      "p99": 36.8158,
+      "mean": 2.2973
+    },
+    "scenarios": {
+      "01_normal_daily.tsv": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 40,
+        "fn": 0,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "02_reconnect_burst.tsv": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 3,
+        "fn": 0,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "03_dlt_sender_rotation.tsv": {
+        "tp": 25,
+        "fp": 0,
+        "tn": 1,
+        "fn": 4,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "04_unicode_obfuscated_flood.tsv": {
+        "tp": 20,
+        "fp": 0,
+        "tn": 1,
+        "fn": 4,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "05_fraud_smokescreen.tsv": {
+        "tp": 21,
+        "fp": 0,
+        "tn": 3,
+        "fn": 3,
+        "critical_preserved": 2,
+        "critical_total": 2
+      },
+      "06_mixed_recovery.tsv": {
+        "tp": 11,
+        "fp": 0,
+        "tn": 6,
+        "fn": 3,
+        "critical_preserved": 0,
+        "critical_total": 0
+      }
+    }
+  },
+  "static": {
+    "mode": "static",
+    "tp": 77,
+    "fp": 0,
+    "tn": 54,
+    "fn": 14,
+    "precision": 1.0,
+    "recall": 0.8462,
+    "f1": 0.9167,
+    "false_positive_rate": 0.0,
+    "critical_preserved": 2,
+    "critical_total": 2,
+    "latency_ms": {
+      "p50": 0.5566,
+      "p95": 1.6435,
+      "p99": 36.0339,
+      "mean": 2.0754
+    },
+    "scenarios": {
+      "01_normal_daily.tsv": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 40,
+        "fn": 0,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "02_reconnect_burst.tsv": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 3,
+        "fn": 0,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "03_dlt_sender_rotation.tsv": {
+        "tp": 25,
+        "fp": 0,
+        "tn": 1,
+        "fn": 4,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "04_unicode_obfuscated_flood.tsv": {
+        "tp": 20,
+        "fp": 0,
+        "tn": 1,
+        "fn": 4,
+        "critical_preserved": 0,
+        "critical_total": 0
+      },
+      "05_fraud_smokescreen.tsv": {
+        "tp": 21,
+        "fp": 0,
+        "tn": 3,
+        "fn": 3,
+        "critical_preserved": 2,
+        "critical_total": 2
+      },
+      "06_mixed_recovery.tsv": {
+        "tp": 11,
+        "fp": 0,
+        "tn": 6,
+        "fn": 3,
+        "critical_preserved": 0,
+        "critical_total": 0
+      }
+    }
+  }
+}
