@@ -22,6 +22,7 @@ public final class SettingsStore {
     private static final String KEY_CALL_SCREENING_ENABLED = "call_screening_enabled";
     private static final String KEY_REJECT_CALLS_DURING_FLOOD = "reject_calls_during_flood";
     private static final String KEY_EMERGENCY_CALL_LOCKDOWN = "emergency_call_lockdown";
+    private static final String KEY_RETENTION_DAYS = "forensic_retention_days";
     private static final String KEY_EXPECT_OTP_UNTIL_MS = "expect_otp_until_ms";
     private static final String KEY_LEARNED_TRUSTED_SENDERS = "learned_trusted_senders";
     private static final String KEY_EXPECT_OTP_MAX_MESSAGES = "expect_otp_max_messages";
@@ -171,6 +172,14 @@ public final class SettingsStore {
 
     public static void setEmergencyCallLockdown(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_EMERGENCY_CALL_LOCKDOWN, enabled).apply();
+    }
+
+    public static int getRetentionDays(Context context) {
+        return Math.max(1, prefs(context).getInt(KEY_RETENTION_DAYS, 30));
+    }
+
+    public static void setRetentionDays(Context context, int days) {
+        prefs(context).edit().putInt(KEY_RETENTION_DAYS, Math.max(1, days)).apply();
     }
 
     public static void startExpectOtpWindow(Context context) {

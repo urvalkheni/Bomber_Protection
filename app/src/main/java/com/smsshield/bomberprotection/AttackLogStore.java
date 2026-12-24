@@ -6,6 +6,9 @@ import android.provider.Telephony;
 
 import androidx.annotation.NonNull;
 
+import com.smsshield.core.config.DetectionConfig;
+import com.smsshield.core.forensics.SensitiveDataRedactor;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -221,20 +224,27 @@ public final class AttackLogStore {
         for (AttackLogEntity item : all) {
             JSONObject obj = new JSONObject();
             obj.put("timestamp", toIso(item.timestamp));
-            obj.put("sender", item.sender);
+            obj.put("sender", SensitiveDataRedactor.maskPhone(item.sender));
             obj.put("cluster", item.cluster);
             obj.put("decision", item.action);
             obj.put("reason", item.reason);
             obj.put("message_hash", item.templateHash);
             obj.put("campaign_id", item.campaignId);
             obj.put("escalation", item.escalation);
-            obj.put("body", item.body);
+            obj.put("config_version", DetectionConfig.DEFAULT_CONFIG_VERSION);
+            obj.put("body_redacted", SensitiveDataRedactor.redactOtps(item.body));
             array.put(obj);
         }
 
+        JSONObject envelope = new JSONObject();
+        envelope.put("schema", "bomber_protection_forensic_v2");
+        envelope.put("disclaimer", "Local observational log; not a cryptographically signed carrier record.");
+        envelope.put("records_sha256", SensitiveDataRedactor.sha256Hex(array.toString()));
+        envelope.put("records", array);
+
         String name = "attack_logs_" + stamp() + ".json";
         File target = new File(exportDir(context), name);
-        writeText(target, array.toString(2));
+        writeText(target, envelope.toString(2));
         return target;
     }
 
@@ -244,7 +254,7 @@ public final class AttackLogStore {
         csv.append("timestamp,sender,cluster,decision,reason,message_hash,campaign_id,escalation\n");
         for (AttackLogEntity item : all) {
             csv.append(csvCell(toIso(item.timestamp))).append(',')
-                .append(csvCell(item.sender)).append(',')
+                .append(csvCell(SensitiveDataRedactor.maskPhone(item.sender))).append(',')
                 .append(csvCell(item.cluster)).append(',')
                 .append(csvCell(item.action)).append(',')
                 .append(csvCell(item.reason)).append(',')
@@ -282,8 +292,19 @@ public final class AttackLogStore {
     }
 
     private static String csvCell(String value) {
-        String safe = sanitize(value).replace("\"", "\"\"");
-        return "\"" + safe + "\"";
+        return SensitiveDataRedactor.neutralizeCsvCell(value);
+    }
+
+    public static void enforceRetention(Context context, long nowMs) {
+        long cutoffMs = nowMs - SettingsStore.getRetentionDays(context) * 86_400_000L;
+        ShieldDatabase.get(context).protectionIncidentDao().deleteOlderThan(cutoffMs);
+    }
+
+    public static void deleteAllForensicData(Context context) {
+        ShieldDatabase db = ShieldDatabase.get(context);
+        db.protectionIncidentDao().clear();
+        db.engineStateDao().clear();
+        db.recentEventDao().clear();
     }
 
     private static boolean isOtpBody(String body) {
