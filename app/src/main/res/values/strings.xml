@@ -28,7 +28,7 @@
     <string name="export_json">Export JSON</string>
     <string name="export_ok">Exported to: %1$s</string>
     <string name="export_fail">Export failed: %1$s</string>
-    <string name="restore_only_quarantined">Only quarantined messages can be restored.</string>
+    <string name="restore_only_quarantined">Only filtered messages can be restored.</string>
     <string name="restore_ok">Message restored to inbox.</string>
     <string name="restore_fail">Restore failed.</string>
     <string name="restore_message">Restore message</string>
@@ -92,4 +92,8 @@
         <item>Open Chakshu in browser</item>
         <item>Open the cybercrime portal in browser</item>
     </string-array>
+    <string name="wipe_data_failed">Some local data could not be erased. Try again.</string>
+    <string name="export_failed_simple">Could not create the log export</string>
+    <string name="sms_storage_error_title">An SMS could not be saved</string>
+    <string name="sms_storage_error_message">Check your messaging app role and device storage. Ask the sender to resend if needed.</string>
 </resources>

@@ -119,7 +119,7 @@ public final class SmsInboxWriter {
         return false;
     }
 
-    static synchronized void resetForTest() {
+    static synchronized void clearRecentWrites() {
         RECENT_WRITES.clear();
     }
 

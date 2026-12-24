@@ -1,6 +1,7 @@
 package com.smsshield.bomberprotection;
 
 import android.content.Context;
+import android.database.Cursor;
 
 import androidx.room.Database;
 import androidx.room.Room;
@@ -20,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         BehavioralBaselineEntity.class,
         ProtectionIncidentEntity.class
     },
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 public abstract class ShieldDatabase extends RoomDatabase {
@@ -81,6 +82,26 @@ public abstract class ShieldDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            encryptBodies(db, "attack_logs", "timestamp", QuarantineCrypto.RecordType.ATTACK_LOG);
+            db.execSQL("UPDATE delivery_records SET dedupKey = ''");
+            db.execSQL("UPDATE delivery_records SET body = '' WHERE status != 'PENDING'");
+            encryptBodies(db, "delivery_records", "createdAtMs", QuarantineCrypto.RecordType.DELIVERY_JOURNAL);
+        }
+    };
+
+    private static void encryptBodies(SupportSQLiteDatabase db, String table, String timeColumn,
+                                      QuarantineCrypto.RecordType type) {
+        try (Cursor rows = db.query("SELECT id, sender, " + timeColumn + ", body FROM " + table + " WHERE body != ''")) {
+            while (rows.moveToNext()) {
+                String ciphertext = QuarantineCrypto.encrypt(type, rows.getString(1), rows.getLong(2), rows.getString(3));
+                db.execSQL("UPDATE " + table + " SET body = ? WHERE id = ?", new Object[]{ciphertext, rows.getLong(0)});
+            }
+        }
+    }
+
     public abstract AttackLogDao attackLogDao();
 
     public abstract SenderClusterReputationDao senderClusterReputationDao();
@@ -107,7 +128,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         ShieldDatabase.class,
                         "shield.db"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                         .build();
                 }
             }
@@ -115,7 +136,7 @@ public abstract class ShieldDatabase extends RoomDatabase {
         return instance;
     }
 
-    static void resetForTest() {
+    static void closeInstance() {
         synchronized (ShieldDatabase.class) {
             if (instance != null) {
                 instance.close();

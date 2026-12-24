@@ -36,21 +36,23 @@ public class AttackLogStoreAndDatabaseTest {
 
     @Before
     public void setUp() {
+        SmsTestSupport.installStorageKey();
         context = ApplicationProvider.getApplicationContext();
-        ShieldDatabase.resetForTest();
+        ShieldDatabase.closeInstance();
         context.deleteDatabase("shield.db");
-        SmsInboxWriter.resetForTest();
+        SmsInboxWriter.clearRecentWrites();
         SmsTestSupport.installInbox();
     }
 
     @After
     public void tearDown() {
-        ShieldDatabase.resetForTest();
+        QuarantineCrypto.setKeySourceForTest(null);
+        ShieldDatabase.closeInstance();
         context.deleteDatabase("shield.db");
     }
 
     @Test
-    public void migration6To7_opensLegacyDatabaseAndPreservesExistingRows() {
+    public void migration6To8_opensLegacyDatabaseAndPreservesExistingRows() {
         SupportSQLiteOpenHelper.Configuration config = SupportSQLiteOpenHelper.Configuration.builder(context)
             .name("migration_test.db")
             .callback(new SupportSQLiteOpenHelper.Callback(1) {
@@ -79,12 +81,14 @@ public class AttackLogStoreAndDatabaseTest {
             }
 
             ShieldDatabase migrated = Room.databaseBuilder(context, ShieldDatabase.class, "migration_test.db")
-                .addMigrations(ShieldDatabase.MIGRATION_6_7)
+                .addMigrations(ShieldDatabase.MIGRATION_6_7, ShieldDatabase.MIGRATION_7_8)
                 .build();
             try {
                 AttackLogEntity log = migrated.attackLogDao().all().get(0);
                 assertEquals("VM-TEST", log.sender);
-                assertEquals("1234 OTP", log.body);
+                assertTrue(log.body.startsWith("enc_v1:"));
+                assertEquals("1234 OTP", QuarantineCrypto.decrypt(
+                    QuarantineCrypto.RecordType.ATTACK_LOG, log.sender, log.timestamp, log.body));
                 assertEquals("", log.campaignId);
 
                 BehavioralBaselineEntity baseline = migrated.behavioralBaselineDao().bySim("slot_0");

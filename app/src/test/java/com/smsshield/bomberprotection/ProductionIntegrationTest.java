@@ -34,16 +34,16 @@ public class ProductionIntegrationTest {
     @Before
     public void setUp() {
         context = ApplicationProvider.getApplicationContext();
-        ShieldDatabase.resetForTest();
-        ShieldEngine.resetForTest();
+        ShieldDatabase.closeInstance();
+        ShieldEngine.resetState();
         context.deleteDatabase("shield.db");
         SettingsStore.setShieldOn(context, true);
     }
 
     @After
     public void tearDown() {
-        ShieldEngine.resetForTest();
-        ShieldDatabase.resetForTest();
+        ShieldEngine.resetState();
+        ShieldDatabase.closeInstance();
         context.deleteDatabase("shield.db");
     }
 
@@ -55,8 +55,8 @@ public class ProductionIntegrationTest {
         assertNotNull(baseline);
         assertEquals(1, baseline.sampleCount);
 
-        ShieldEngine.resetForTest();
-        ShieldDatabase.resetForTest();
+        ShieldEngine.resetState();
+        ShieldDatabase.closeInstance();
         ShieldEngine.evaluate(context, "VM-SAFE-S", "Package delivered", "slot_0", now + 65_000L);
         BehavioralBaselineEntity reloaded = ShieldDatabase.get(context).behavioralBaselineDao().bySim("slot_0");
         assertEquals(2, reloaded.sampleCount);
@@ -73,8 +73,8 @@ public class ProductionIntegrationTest {
         assertTrue(first.suppressedCount > 0);
         assertFalse(first.senderKeysJson.contains(events.get(0).sender));
 
-        ShieldEngine.resetForTest();
-        ShieldDatabase.resetForTest();
+        ShieldEngine.resetState();
+        ShieldDatabase.closeInstance();
         AttackLogStore.enforceRetention(context, now + TimeUnit.MINUTES.toMillis(20));
         ProtectionIncidentEntity closed = ShieldDatabase.get(context).protectionIncidentDao().byId(first.incidentId);
         assertEquals("CLOSED", closed.status);

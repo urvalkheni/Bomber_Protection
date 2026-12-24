@@ -66,7 +66,7 @@ public final class SuppressedNotificationRegistry {
         return false;
     }
 
-    public static synchronized void resetForTest() {
+    public static synchronized void clear() {
         ENTRIES.clear();
     }
 

@@ -1,9 +1,11 @@
 package com.smsshield.bomberprotection;
 
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
@@ -26,6 +28,7 @@ public class AttackLogActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(R.layout.activity_logs);
 
         listView = findViewById(R.id.listLogs);
@@ -34,39 +37,8 @@ public class AttackLogActivity extends AppCompatActivity {
 
         findViewById(R.id.buttonReporting).setOnClickListener(v -> showReportingOptions());
 
-        exportCsv.setOnClickListener(v -> AppExecutors.io().execute(() -> {
-            try {
-                java.io.File file = AttackLogStore.exportCsv(getApplicationContext());
-                AppExecutors.mainThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(this, getString(R.string.export_ok, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
-                    }
-                });
-            } catch (Exception e) {
-                AppExecutors.mainThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(this, getString(R.string.export_fail, e.getMessage()), Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-        }));
-
-        exportJson.setOnClickListener(v -> AppExecutors.io().execute(() -> {
-            try {
-                java.io.File file = AttackLogStore.exportJson(getApplicationContext());
-                AppExecutors.mainThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(this, getString(R.string.export_ok, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
-                    }
-                });
-            } catch (Exception e) {
-                AppExecutors.mainThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(this, getString(R.string.export_fail, e.getMessage()), Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-        }));
+        exportCsv.setOnClickListener(v -> exportLogs(false));
+        exportJson.setOnClickListener(v -> exportLogs(true));
 
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
             if (position < summaryRowsCount) {
@@ -88,7 +60,7 @@ public class AttackLogActivity extends AppCompatActivity {
                 .setTitle(getString(R.string.log_action_title, item.sender))
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
-                        if (!"QUARANTINED".equals(item.action)) {
+                        if (!AttackLogStore.isRestorable(item.action)) {
                             Toast.makeText(this, R.string.restore_only_quarantined, Toast.LENGTH_SHORT).show();
                             return;
                         }
@@ -118,6 +90,29 @@ public class AttackLogActivity extends AppCompatActivity {
         });
 
         loadLogsAsync();
+    }
+
+    private void exportLogs(boolean json) {
+        AppExecutors.io().execute(() -> {
+            try {
+                Context appContext = getApplicationContext();
+                java.io.File file = json ? AttackLogStore.exportJson(appContext) : AttackLogStore.exportCsv(appContext);
+                Intent share = AttackLogStore.createExportShareIntent(
+                    appContext, file, json ? "application/json" : "text/csv"
+                );
+                AppExecutors.mainThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        startActivity(Intent.createChooser(share, null));
+                    }
+                });
+            } catch (Exception failure) {
+                AppExecutors.mainThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, R.string.export_failed_simple, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 
     private void showReportingOptions() {

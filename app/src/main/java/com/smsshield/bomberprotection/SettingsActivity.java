@@ -74,10 +74,10 @@ public class SettingsActivity extends AppCompatActivity {
             .setMessage(R.string.wipe_data_confirm)
             .setPositiveButton(R.string.wipe_data_proceed, (dialog, which) ->
                 AppExecutors.io().execute(() -> {
-                    PrivacyPolicyManager.wipeAllUserData(getApplicationContext());
+                    boolean erased = PrivacyPolicyManager.wipeAllUserData(getApplicationContext());
                     AppExecutors.mainThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
-                            Toast.makeText(this, R.string.wipe_data_done, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, erased ? R.string.wipe_data_done : R.string.wipe_data_failed, Toast.LENGTH_SHORT).show();
                             refreshDiagnostics();
                         }
                     });

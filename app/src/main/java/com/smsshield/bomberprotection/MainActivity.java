@@ -73,6 +73,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        RetentionJobService.schedule(this);
         refreshStats();
     }
 

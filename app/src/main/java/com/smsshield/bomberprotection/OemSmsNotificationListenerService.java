@@ -50,6 +50,10 @@ public class OemSmsNotificationListenerService extends NotificationListenerServi
         }
     }
 
+    static void resetState() {
+        COMPANION_POLICY.reset();
+    }
+
     private static String charSeqToString(CharSequence value) {
         return value == null ? "" : value.toString();
     }
