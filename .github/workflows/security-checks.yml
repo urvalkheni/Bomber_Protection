@@ -1,0 +1,34 @@
+name: Security & Supply Chain Checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master", "chore/**", "security/**", "release/**" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for committed keystores or secrets
+        run: |
+          FOUND="$(find . -maxdepth 6 \( -name '*.jks' -o -name '*.keystore' -o -name 'keystore.properties' -o -name '.env' \) -not -path './.git/*')"
+          if [[ -n "$FOUND" ]]; then
+            echo "FAIL: Sensitive keystore or secret file found in repo:"
+            echo "$FOUND"
+            exit 1
+          fi
+          echo "PASS: No keystores or secret files committed."
+
+      - name: Verify AndroidManifest has no INTERNET permission
+        run: |
+          if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE)" app/src/main/AndroidManifest.xml; then
+            echo "FAIL: Network permission declared in AndroidManifest.xml"
+            exit 1
+          fi
+          echo "PASS: Zero network permissions in AndroidManifest.xml"

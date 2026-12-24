@@ -1,9 +1,35 @@
 *.iml
-.gradle
+.gradle/
 /local.properties
-/.idea
+/.idea/
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Build & temporary logs
+build_log.txt
+*.log
+
+# Compiled packages
+*.apk
+*.aab
+*.ap_
+
+# Keystores, signing secrets, and environment files
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+
+# Sensitive datasets and exported forensic dumps
+*.csv
+*.tsv
+*.db
+*.db-wal
+*.db-shm
+exports/

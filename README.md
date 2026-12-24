@@ -141,7 +141,7 @@ Prerequisites:
 - JDK 17
 - Android SDK Platform 34 and Build Tools 34.0.0
 - ADB (optional, for device install via terminal)
-- Gradle CLI if building from terminal (this repository does not include gradlew wrapper files)
+- Gradle Wrapper (`./gradlew` / `gradlew.bat`) included (Gradle 8.7)
 
 Steps:
 
@@ -156,7 +156,7 @@ What this does:
 Build debug APK (terminal path):
 
 ~~~bash
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ~~~
 
 What this does:
@@ -281,7 +281,7 @@ Input -> Processing -> Output
 - ComposeSmsActivity and HeadlessSmsSendService are minimal compatibility stubs.
 - Filtering is heuristic-based, so false positives/false negatives are still possible.
 - Room uses allowMainThreadQueries, which is simple for this project but not ideal for high-scale production workloads.
-- Repository currently does not include gradlew/gradlew.bat and gradle/wrapper, so CLI builds need a local Gradle installation.
+- Gradle Wrapper (`./gradlew`) is configured for Gradle 8.7 with version-pinned dependencies in `gradle/libs.versions.toml`.
 
 ## 11. 🎯 Learning Outcomes
 This project demonstrates:
