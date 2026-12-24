@@ -89,18 +89,7 @@ public final class SmsDeliveryCoordinator {
                                         long receivedAtMs, int subId, String reason, long journalId) {
         boolean inserted = SmsInboxWriter.insertIfNotDuplicate(context, sender, body, receivedAtMs, subId);
         if (inserted) {
-            if (decision.criticalAlert && SettingsStore.isFraudAlertEnabled(context)) {
-                FraudAlertNotifier.notifyCriticalAlert(
-                    context,
-                    sender,
-                    decision.criticalCategory,
-                    decision.panicMode,
-                    decision.criticalSuspiciousUrl,
-                    receivedAtMs
-                );
-            } else {
-                IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
-            }
+            IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
         }
         updateJournalStatus(context, journalId, "FAILED_OPEN", System.currentTimeMillis());
         safeLog(
