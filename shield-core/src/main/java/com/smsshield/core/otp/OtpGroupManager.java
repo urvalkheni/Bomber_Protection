@@ -1,12 +1,14 @@
 package com.smsshield.core.otp;
 
 import com.smsshield.core.config.DetectionConfig;
+import com.smsshield.core.state.EngineStateSnapshot;
 import com.smsshield.core.state.SlidingWindow;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -73,6 +75,48 @@ public final class OtpGroupManager {
         if (fromCampaignLock) {
             campaignLockAllowedOtp120.addLast(nowMs);
             SlidingWindow.trim(campaignLockAllowedOtp120, nowMs, config.otpSelectionWindowMs);
+        }
+    }
+
+    public List<EngineStateSnapshot.OtpGroupRecord> exportGroups(long nowMs, DetectionConfig config) {
+        trim(nowMs, config);
+        List<EngineStateSnapshot.OtpGroupRecord> out = new ArrayList<>();
+        for (Map.Entry<String, OtpGroupState> entry : otpGroups.entrySet()) {
+            OtpGroupState state = entry.getValue();
+            out.add(new EngineStateSnapshot.OtpGroupRecord(
+                entry.getKey(),
+                state.lastSeenMs,
+                state.seenCount,
+                state.allowedCount,
+                state.overrideCount,
+                state.primaryScore,
+                state.primarySelectedAtMs,
+                state.primarySender
+            ));
+        }
+        return out;
+    }
+
+    public void restoreGroups(List<EngineStateSnapshot.OtpGroupRecord> records, long nowMs, DetectionConfig config) {
+        otpGroups.clear();
+        if (records == null) {
+            return;
+        }
+        for (EngineStateSnapshot.OtpGroupRecord record : records) {
+            if (record == null || record.otpGroupKey.isEmpty()) {
+                continue;
+            }
+            if (nowMs - record.lastSeenMs > config.otpSelectionWindowMs) {
+                continue;
+            }
+            OtpGroupState state = new OtpGroupState(record.lastSeenMs);
+            state.seenCount = record.seenCount;
+            state.allowedCount = record.allowedCount;
+            state.overrideCount = record.overrideCount;
+            state.primaryScore = record.primaryScore;
+            state.primarySelectedAtMs = record.primarySelectedAtMs;
+            state.primarySender = record.primarySender;
+            otpGroups.put(record.otpGroupKey, state);
         }
     }
 

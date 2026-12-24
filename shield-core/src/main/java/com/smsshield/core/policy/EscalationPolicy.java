@@ -5,11 +5,12 @@ import com.smsshield.core.model.ShieldDecision;
 import com.smsshield.core.ports.TrustContextPort;
 
 /**
- * Computes escalation transitions and manages attack cooldown & lockdown windows.
+ * Computes escalation transitions with hysteresis and a bounded {@code RECOVERY} state.
  */
 public final class EscalationPolicy {
     private volatile ShieldDecision.EscalationLevel currentEscalation = ShieldDecision.EscalationLevel.NORMAL;
     private volatile long attackCooldownUntilMs = 0L;
+    private volatile long recoveryUntilMs = 0L;
 
     public ShieldDecision.EscalationLevel deriveEscalation(int count60, int count120,
                                                            int clusterCount120, int riskScore,
@@ -31,49 +32,89 @@ public final class EscalationPolicy {
     }
 
     public ShieldDecision.EscalationLevel applyCooldownAndLockdown(
-        ShieldDecision.EscalationLevel escalation,
+        ShieldDecision.EscalationLevel rawEscalation,
         boolean campaignLockMode,
         long nowMs,
-        TrustContextPort trustPort
+        TrustContextPort trustPort,
+        DetectionConfig config
     ) {
-        ShieldDecision.EscalationLevel next = applyAttackCooldown(escalation, nowMs, trustPort);
-        currentEscalation = next;
+        ShieldDecision.EscalationLevel previous = currentEscalation;
+        ShieldDecision.EscalationLevel next = rawEscalation;
+
+        if (campaignLockMode) {
+            next = maxEscalation(next, ShieldDecision.EscalationLevel.ATTACK);
+        }
 
         if (next == ShieldDecision.EscalationLevel.LOCKDOWN) {
             long untilMs = nowMs + trustPort.getLockdownMinutes() * 60_000L;
             trustPort.setLockdownUntilMs(untilMs);
+            attackCooldownUntilMs = Math.max(attackCooldownUntilMs, nowMs + trustPort.getAttackCooldownMs());
+            recoveryUntilMs = Math.max(recoveryUntilMs, Math.max(untilMs, attackCooldownUntilMs) + config.recoveryWindowMs);
+            currentEscalation = next;
+            return next;
         }
 
-        if (nowMs < trustPort.getLockdownUntilMs() && next != ShieldDecision.EscalationLevel.LOCKDOWN) {
+        if (nowMs < trustPort.getLockdownUntilMs()) {
             next = ShieldDecision.EscalationLevel.LOCKDOWN;
+            recoveryUntilMs = Math.max(recoveryUntilMs, trustPort.getLockdownUntilMs() + config.recoveryWindowMs);
             currentEscalation = next;
+            return next;
         }
 
-        if (campaignLockMode) {
-            next = maxEscalation(next, ShieldDecision.EscalationLevel.ATTACK);
+        if (next == ShieldDecision.EscalationLevel.ATTACK) {
+            attackCooldownUntilMs = Math.max(attackCooldownUntilMs, nowMs + trustPort.getAttackCooldownMs());
+            recoveryUntilMs = Math.max(recoveryUntilMs, attackCooldownUntilMs + config.recoveryWindowMs);
             currentEscalation = next;
-            attackCooldownUntilMs = Math.max(
-                attackCooldownUntilMs,
-                nowMs + trustPort.getAttackCooldownMs()
-            );
+            return next;
         }
+
+        if (nowMs < attackCooldownUntilMs) {
+            next = ShieldDecision.EscalationLevel.ATTACK;
+            currentEscalation = next;
+            return next;
+        }
+
+        boolean wasElevated = previous == ShieldDecision.EscalationLevel.ATTACK
+            || previous == ShieldDecision.EscalationLevel.LOCKDOWN
+            || previous == ShieldDecision.EscalationLevel.RECOVERY;
+        if (wasElevated && nowMs < recoveryUntilMs) {
+            next = ShieldDecision.EscalationLevel.RECOVERY;
+            currentEscalation = next;
+            return next;
+        }
+
+        currentEscalation = next;
         return next;
     }
 
-    private ShieldDecision.EscalationLevel applyAttackCooldown(ShieldDecision.EscalationLevel escalation,
-                                                               long nowMs,
-                                                               TrustContextPort trustPort) {
-        if (escalation == ShieldDecision.EscalationLevel.ATTACK
-            || escalation == ShieldDecision.EscalationLevel.LOCKDOWN) {
-            long untilMs = nowMs + trustPort.getAttackCooldownMs();
-            attackCooldownUntilMs = Math.max(attackCooldownUntilMs, untilMs);
-            return escalation;
+    public void restoreState(ShieldDecision.EscalationLevel savedEscalation,
+                             long savedAttackCooldownUntilMs,
+                             long savedRecoveryUntilMs,
+                             long lockdownUntilMs,
+                             long nowMs) {
+        this.attackCooldownUntilMs = savedAttackCooldownUntilMs > nowMs ? savedAttackCooldownUntilMs : 0L;
+        this.recoveryUntilMs = savedRecoveryUntilMs > nowMs ? savedRecoveryUntilMs : 0L;
+
+        if (nowMs < lockdownUntilMs) {
+            this.currentEscalation = ShieldDecision.EscalationLevel.LOCKDOWN;
+        } else if (nowMs < this.attackCooldownUntilMs) {
+            this.currentEscalation = ShieldDecision.EscalationLevel.ATTACK;
+        } else if (nowMs < this.recoveryUntilMs
+            && (savedEscalation == ShieldDecision.EscalationLevel.ATTACK
+                || savedEscalation == ShieldDecision.EscalationLevel.LOCKDOWN
+                || savedEscalation == ShieldDecision.EscalationLevel.RECOVERY)) {
+            this.currentEscalation = ShieldDecision.EscalationLevel.RECOVERY;
+        } else {
+            this.currentEscalation = ShieldDecision.EscalationLevel.NORMAL;
         }
-        if (nowMs < attackCooldownUntilMs
-            && escalation.ordinal() < ShieldDecision.EscalationLevel.ATTACK.ordinal()) {
-            return ShieldDecision.EscalationLevel.ATTACK;
-        }
-        return escalation;
+    }
+
+    public long getAttackCooldownUntilMs() {
+        return attackCooldownUntilMs;
+    }
+
+    public long getRecoveryUntilMs() {
+        return recoveryUntilMs;
     }
 
     public static ShieldDecision.EscalationLevel maxEscalation(ShieldDecision.EscalationLevel left,
@@ -93,5 +134,6 @@ public final class EscalationPolicy {
     public void reset() {
         currentEscalation = ShieldDecision.EscalationLevel.NORMAL;
         attackCooldownUntilMs = 0L;
+        recoveryUntilMs = 0L;
     }
 }

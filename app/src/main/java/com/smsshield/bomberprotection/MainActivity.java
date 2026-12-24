@@ -118,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
         final String otpStatus = formatOtpIntentStatus();
 
         AppExecutors.io().execute(() -> {
+            SmsDeliveryCoordinator.reconcilePendingDeliveries(getApplicationContext(), System.currentTimeMillis());
             AttackLogStore.Stats stats = AttackLogStore.getStats(getApplicationContext());
             AppExecutors.mainThread(() -> {
                 if (isFinishing() || isDestroyed()) {
