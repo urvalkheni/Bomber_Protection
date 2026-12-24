@@ -1,0 +1,225 @@
+{
+  "phase": 20,
+  "findings": [
+    {
+      "id": "F-001",
+      "priority": "P0",
+      "baseline_title": "ALLOWed SMS not persisted to Telephony.Sms.Inbox",
+      "observed": "The ALLOW path calls SmsInboxWriter. Its boolean result conflates duplicate and failed insertion.",
+      "evidence": "E1",
+      "locations": [
+        "SmsDeliveryCoordinator.java",
+        "SmsInboxWriter.java"
+      ],
+      "original_acceptance_criteria": "ALLOWed SMS appears in system SMS inbox exactly once under Robolectric/device tests."
+    },
+    {
+      "id": "F-002",
+      "priority": "P0",
+      "baseline_title": "No notification posted for ALLOWed SMS",
+      "observed": "IncomingSmsNotifier runs after successful insertion. Notification delivery is unverified.",
+      "evidence": "E1",
+      "locations": [
+        "SmsDeliveryCoordinator.java",
+        "IncomingSmsNotifier.java"
+      ],
+      "original_acceptance_criteria": "Legitimate SMS triggers a user-visible notification."
+    },
+    {
+      "id": "F-003",
+      "priority": "P0",
+      "baseline_title": "OemSmsNotificationListenerService cancels all SMS-like notifications when Shield is ON",
+      "observed": "Broad unconditional cancellation was replaced by correlation and an optional companion burst policy.",
+      "evidence": "E1",
+      "locations": [
+        "OemSmsNotificationListenerService.java"
+      ],
+      "original_acceptance_criteria": "ALLOWed SMS notifications are never cancelled by OemSmsNotificationListenerService."
+    },
+    {
+      "id": "F-004",
+      "priority": "P0",
+      "baseline_title": "Main-thread Room and ContactsContract queries in SmsReceiver",
+      "observed": "Normal receiver work is asynchronous and Room disallows main-thread queries. The overflow callback executes synchronously.",
+      "evidence": "OPEN",
+      "locations": [
+        "SmsReceiver.java",
+        "AppExecutors.java",
+        "ShieldDatabase.java"
+      ],
+      "original_acceptance_criteria": "No DB/ContentProvider queries run on main thread; burst of 50+ SMS causes no ANR."
+    },
+    {
+      "id": "F-005",
+      "priority": "P0",
+      "baseline_title": "In-memory sliding windows and escalation reset on process death",
+      "observed": "Core snapshot tests pass. Room adapters exist. Android process recovery remains unverified.",
+      "evidence": "E1/E3",
+      "locations": [
+        "ShieldEngine.java",
+        "PersistentStateRecoveryTest.java"
+      ],
+      "original_acceptance_criteria": "Process kill during ATTACK/LOCKDOWN restores escalation and recent window state."
+    },
+    {
+      "id": "F-006",
+      "priority": "P0",
+      "baseline_title": "Missing Gradle Wrapper and zero automated tests",
+      "observed": "Wrapper and test suites exist. The Android build gate did not run to completion.",
+      "evidence": "OPEN",
+      "locations": [
+        "gradlew",
+        ".github/workflows/android-ci.yml"
+      ],
+      "original_acceptance_criteria": "./gradlew testDebugUnitTest assembleDebug passes in CI."
+    },
+    {
+      "id": "F-007",
+      "priority": "P0",
+      "baseline_title": "Default SMS role stubs are non-functional",
+      "observed": "SMS compose and reply have live sender calls. MMS is a receiver stub.",
+      "evidence": "E1",
+      "locations": [
+        "ComposeSmsActivity.java",
+        "HeadlessSmsSendService.java",
+        "MmsReceiver.java"
+      ],
+      "original_acceptance_criteria": "User can send/receive normal SMS while app holds ROLE_SMS."
+    },
+    {
+      "id": "F-008",
+      "priority": "P0",
+      "baseline_title": "removePriorPrimaryOtpFromInbox destructively deletes prior OTP",
+      "observed": "OTP selection supports upgrades and the production app has no old inbox deletion path.",
+      "evidence": "E3",
+      "locations": [
+        "PrimaryOtpSelector.java",
+        "OtpAndTrustPolicyTest.java"
+      ],
+      "original_acceptance_criteria": "No legitimate OTP is permanently deleted without user action."
+    },
+    {
+      "id": "F-009",
+      "priority": "P0",
+      "baseline_title": "Timing windows rely on wall-clock System.currentTimeMillis()",
+      "observed": "Core detects backward or stale clock changes. Android event and settings timestamps still use wall time.",
+      "evidence": "OPEN",
+      "locations": [
+        "SmsReceiver.java",
+        "SettingsStore.java",
+        "CoreShieldEngine.java"
+      ],
+      "original_acceptance_criteria": "NTP/manual clock changes do not break sliding windows or lockouts."
+    },
+    {
+      "id": "F-010",
+      "priority": "P1",
+      "baseline_title": "Missing fraud-smokescreen detection during floods",
+      "observed": "Critical classes are covered by core tests. The Android alert path requires runtime verification.",
+      "evidence": "E1/E3",
+      "locations": [
+        "CriticalMessageDetectorTest.java",
+        "SmsDeliveryCoordinator.java"
+      ],
+      "original_acceptance_criteria": "Sensitive financial/SIM-swap SMS during ATTACK surfaces alert and is never silently buried."
+    },
+    {
+      "id": "F-011",
+      "priority": "P1",
+      "baseline_title": "Missing call-bombing protection",
+      "observed": "Core policy tests pass. Call screening and role lifecycle need Android verification.",
+      "evidence": "E1/E3",
+      "locations": [
+        "CallScreeningPolicyTest.java",
+        "ShieldCallScreeningService.java"
+      ],
+      "original_acceptance_criteria": "Unknown flood calls are screened/silenced when Call Screening role is granted."
+    },
+    {
+      "id": "F-012",
+      "priority": "P1",
+      "baseline_title": "Template hashing lacks NFKC, zero-width stripping, and digit folding",
+      "observed": "Normalization and template analysis tests run in the core suite.",
+      "evidence": "E3",
+      "locations": [
+        "NormalizationAndDetectionTest.java",
+        "MessageNormalizer.java"
+      ],
+      "original_acceptance_criteria": "Obfuscated OTP templates collapse to identical messageHash."
+    },
+    {
+      "id": "F-013",
+      "priority": "P1",
+      "baseline_title": "Backup rules unlinked and stale",
+      "observed": "Manifest disables backup and references backup and data extraction configurations.",
+      "evidence": "E1",
+      "locations": [
+        "AndroidManifest.xml",
+        "backup_rules.xml",
+        "data_extraction_rules.xml"
+      ],
+      "original_acceptance_criteria": "Sensitive DB and SharedPreferences are excluded from Android cloud/ADB backup."
+    },
+    {
+      "id": "F-014",
+      "priority": "P1",
+      "baseline_title": "CSV export vulnerable to spreadsheet formula injection",
+      "observed": "CSV calls the formula neutralizer; helper tests pass. Android export path remains unverified.",
+      "evidence": "E1/E3",
+      "locations": [
+        "AttackLogStore.java",
+        "CampaignForensicsTest.java"
+      ],
+      "original_acceptance_criteria": "Unit test confirms =CMD()/@SUM() payloads are neutralized in CSV output."
+    },
+    {
+      "id": "F-015",
+      "priority": "P1",
+      "baseline_title": "Plaintext OTPs and SMS bodies stored in logs and external JSON exports",
+      "observed": "JSON redacts OTPs by default. Logs and delivery records contain plaintext bodies in Room.",
+      "evidence": "OPEN",
+      "locations": [
+        "AttackLogStore.java",
+        "SmsDeliveryCoordinator.java",
+        "QuarantineCrypto.java"
+      ],
+      "original_acceptance_criteria": "Default forensic exports mask OTP digits unless explicit recovery export is requested."
+    },
+    {
+      "id": "F-016",
+      "priority": "P1",
+      "baseline_title": "Auto-trust after 3 ALLOWed OTPs is vulnerable to trust poisoning",
+      "observed": "Spaced acceptance threshold and trust revocation have core tests.",
+      "evidence": "E3",
+      "locations": [
+        "TrustPolicy.java",
+        "OtpAndTrustPolicyTest.java"
+      ],
+      "original_acceptance_criteria": "3 rapid OTPs from an unknown sender do not grant permanent bypass."
+    },
+    {
+      "id": "F-017",
+      "priority": "P2",
+      "baseline_title": "DLT -[STPG] suffixes not stripped in resolveServiceIdentity",
+      "observed": "Sender normalization strips supported DLT category suffixes.",
+      "evidence": "E3",
+      "locations": [
+        "SenderNormalizer.java",
+        "NormalizationAndDetectionTest.java"
+      ],
+      "original_acceptance_criteria": "VM-MARUTI-S and JD-MARUTI-T resolve to the same service identity."
+    },
+    {
+      "id": "F-018",
+      "priority": "P2",
+      "baseline_title": "SmsNotificationSuppressor cancels IDs 0..20 in own NotificationManager",
+      "observed": "The blanket ID sweep is absent. The app has scoped listener cancellation.",
+      "evidence": "E1",
+      "locations": [
+        "SmsNotificationSuppressor.java",
+        "OemSmsNotificationListenerService.java"
+      ],
+      "original_acceptance_criteria": "Own app notifications are never clobbered by brute-force ID sweeps."
+    }
+  ]
+}
