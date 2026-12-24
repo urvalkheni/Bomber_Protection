@@ -12,70 +12,57 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
 public class AttackLogActivity extends AppCompatActivity {
-    private List<AttackLogStore.LogItem> items;
+    private List<AttackLogStore.LogItem> items = Collections.emptyList();
     private int summaryRowsCount;
+    private ListView listView;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_logs);
 
-        ListView listView = findViewById(R.id.listLogs);
+        listView = findViewById(R.id.listLogs);
         Button exportCsv = findViewById(R.id.buttonExportCsv);
         Button exportJson = findViewById(R.id.buttonExportJson);
 
-        exportCsv.setOnClickListener(v -> {
+        exportCsv.setOnClickListener(v -> AppExecutors.io().execute(() -> {
             try {
-                java.io.File file = AttackLogStore.exportCsv(this);
-                Toast.makeText(this, getString(R.string.export_ok, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+                java.io.File file = AttackLogStore.exportCsv(getApplicationContext());
+                AppExecutors.mainThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, getString(R.string.export_ok, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+                    }
+                });
             } catch (Exception e) {
-                Toast.makeText(this, getString(R.string.export_fail, e.getMessage()), Toast.LENGTH_LONG).show();
+                AppExecutors.mainThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, getString(R.string.export_fail, e.getMessage()), Toast.LENGTH_LONG).show();
+                    }
+                });
             }
-        });
+        }));
 
-        exportJson.setOnClickListener(v -> {
+        exportJson.setOnClickListener(v -> AppExecutors.io().execute(() -> {
             try {
-                java.io.File file = AttackLogStore.exportJson(this);
-                Toast.makeText(this, getString(R.string.export_ok, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+                java.io.File file = AttackLogStore.exportJson(getApplicationContext());
+                AppExecutors.mainThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, getString(R.string.export_ok, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+                    }
+                });
             } catch (Exception e) {
-                Toast.makeText(this, getString(R.string.export_fail, e.getMessage()), Toast.LENGTH_LONG).show();
+                AppExecutors.mainThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, getString(R.string.export_fail, e.getMessage()), Toast.LENGTH_LONG).show();
+                    }
+                });
             }
-        });
-
-        items = AttackLogStore.getLogs(this);
-        List<AttackLogStore.QuarantineGroup> groups = AttackLogStore.getQuarantineOtpGroups(this);
-        List<String> rows = new ArrayList<>();
-
-        for (AttackLogStore.QuarantineGroup group : groups) {
-            String when = DateFormat.format("dd MMM HH:mm:ss", new Date(group.latestTimestamp)).toString();
-            rows.add(getString(R.string.quarantine_group_row, group.serviceIdentity, group.count) + "\n"
-                + getString(R.string.quarantine_group_latest, when));
-        }
-        summaryRowsCount = rows.size();
-
-        for (AttackLogStore.LogItem item : items) {
-            String when = DateFormat.format("dd MMM HH:mm:ss", new Date(item.timestamp)).toString();
-            rows.add("[" + item.action + "] " + item.sender + "\n"
-            + item.reason + " | escalation=" + item.escalation + " | cluster=" + item.cluster + "\n"
-            + "hash=" + item.messageHash + " | campaign=" + item.campaignId + "\n"
-                + when + "\n"
-                + item.body);
-        }
-
-        if (rows.isEmpty()) {
-            rows.add(getString(R.string.no_logs));
-        }
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-            this,
-            android.R.layout.simple_list_item_1,
-            rows
-        );
-        listView.setAdapter(adapter);
+        }));
 
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
             if (position < summaryRowsCount) {
@@ -102,13 +89,20 @@ public class AttackLogActivity extends AppCompatActivity {
                             return;
                         }
 
-                        boolean ok = AttackLogStore.restoreQuarantined(this, item.id);
-                        if (ok) {
-                            Toast.makeText(this, R.string.restore_ok, Toast.LENGTH_SHORT).show();
-                            recreate();
-                        } else {
-                            Toast.makeText(this, R.string.restore_fail, Toast.LENGTH_SHORT).show();
-                        }
+                        AppExecutors.io().execute(() -> {
+                            boolean ok = AttackLogStore.restoreQuarantined(getApplicationContext(), item.id);
+                            AppExecutors.mainThread(() -> {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+                                if (ok) {
+                                    Toast.makeText(this, R.string.restore_ok, Toast.LENGTH_SHORT).show();
+                                    loadLogsAsync();
+                                } else {
+                                    Toast.makeText(this, R.string.restore_fail, Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        });
                         return;
                     }
 
@@ -117,6 +111,50 @@ public class AttackLogActivity extends AppCompatActivity {
                 })
                 .show();
             return true;
+        });
+
+        loadLogsAsync();
+    }
+
+    private void loadLogsAsync() {
+        AppExecutors.io().execute(() -> {
+            List<AttackLogStore.LogItem> loadedItems = AttackLogStore.getLogs(getApplicationContext());
+            List<AttackLogStore.QuarantineGroup> groups = AttackLogStore.getQuarantineOtpGroups(getApplicationContext());
+            List<String> rows = new ArrayList<>();
+
+            for (AttackLogStore.QuarantineGroup group : groups) {
+                String when = DateFormat.format("dd MMM HH:mm:ss", new Date(group.latestTimestamp)).toString();
+                rows.add(getString(R.string.quarantine_group_row, group.serviceIdentity, group.count) + "\n"
+                    + getString(R.string.quarantine_group_latest, when));
+            }
+            int groupCount = rows.size();
+
+            for (AttackLogStore.LogItem item : loadedItems) {
+                String when = DateFormat.format("dd MMM HH:mm:ss", new Date(item.timestamp)).toString();
+                rows.add("[" + item.action + "] " + item.sender + "\n"
+                    + item.reason + " | escalation=" + item.escalation + " | cluster=" + item.cluster + "\n"
+                    + "hash=" + item.messageHash + " | campaign=" + item.campaignId + "\n"
+                    + when + "\n"
+                    + item.body);
+            }
+
+            if (rows.isEmpty()) {
+                rows.add(getString(R.string.no_logs));
+            }
+
+            AppExecutors.mainThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                items = loadedItems;
+                summaryRowsCount = groupCount;
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                    this,
+                    android.R.layout.simple_list_item_1,
+                    rows
+                );
+                listView.setAdapter(adapter);
+            });
         });
     }
 }

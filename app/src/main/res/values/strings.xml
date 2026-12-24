@@ -45,4 +45,7 @@
     <string name="default_sms_no">No</string>
     <string name="permission_ok">Granted</string>
     <string name="permission_missing">Missing</string>
+    <string name="incoming_sms_channel_name">Incoming messages</string>
+    <string name="incoming_sms_channel_desc">Notifications for allowed incoming SMS messages.</string>
+    <string name="unknown_sender_label">Unknown sender</string>
 </resources>

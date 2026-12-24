@@ -44,7 +44,6 @@ public abstract class ShieldDatabase extends RoomDatabase {
                         ShieldDatabase.class,
                         "shield.db"
                     ).addMigrations(MIGRATION_1_2)
-                        .allowMainThreadQueries()
                         .build();
                 }
             }

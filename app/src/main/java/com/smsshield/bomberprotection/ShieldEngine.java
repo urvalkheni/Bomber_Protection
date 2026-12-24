@@ -471,28 +471,25 @@ public final class ShieldEngine {
         }
 
         // Protected late override works even under campaign lock when confidence is very high.
+        // Non-destructive: preserve prior OTP in inbox rather than deleting it.
         if (protectedLateOverride && group.overrideCount < MAX_OTP_OVERRIDE_ALLOWANCES_PER_GROUP) {
-            String previousPrimarySender = group.primarySender;
             group.overrideCount += 1;
             group.allowedCount += 1;
             group.primaryScore = priorityScore;
             group.primarySelectedAtMs = nowMs;
             group.primarySender = sender;
             registerAllowedOtp(userRequestedOtp, false, serviceIdentity, nowMs);
-            removePriorPrimaryOtpFromInbox(context, previousPrimarySender, messageHash, nowMs);
             return Decision.allowed("otp_primary_override_protected", escalation, panicMode, cluster, messageHash, campaignId);
         }
 
         // Standard late better OTP override outside protected lock handling.
         if (betterCandidate && group.overrideCount < MAX_OTP_OVERRIDE_ALLOWANCES_PER_GROUP) {
-            String previousPrimarySender = group.primarySender;
             group.overrideCount += 1;
             group.allowedCount += 1;
             group.primaryScore = priorityScore;
             group.primarySelectedAtMs = nowMs;
             group.primarySender = sender;
             registerAllowedOtp(userRequestedOtp, false, serviceIdentity, nowMs);
-            removePriorPrimaryOtpFromInbox(context, previousPrimarySender, messageHash, nowMs);
             return Decision.allowed("otp_primary_override_late", escalation, panicMode, cluster, messageHash, campaignId);
         }
 
