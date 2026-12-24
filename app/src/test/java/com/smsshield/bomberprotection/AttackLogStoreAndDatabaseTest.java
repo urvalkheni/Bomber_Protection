@@ -79,6 +79,11 @@ public class AttackLogStoreAndDatabaseTest {
             try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name = 'call_events'")) {
                 assertEquals(1, c.getCount());
             }
+
+            ShieldDatabase.MIGRATION_4_5.migrate(db);
+            try (android.database.Cursor c = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name = 'behavioral_baselines'")) {
+                assertEquals(1, c.getCount());
+            }
         } finally {
             context.deleteDatabase("migration_test.db");
         }

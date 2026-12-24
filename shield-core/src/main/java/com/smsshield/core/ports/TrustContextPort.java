@@ -49,4 +49,8 @@ public interface TrustContextPort {
     default boolean isFraudAlertEnabled() {
         return true;
     }
+
+    default boolean isDeviceLocked() {
+        return false;
+    }
 }

@@ -5,9 +5,10 @@ package com.smsshield.core.config;
  * Preserves the exact V2 baseline defaults from {@code ShieldEngine}.
  */
 public final class DetectionConfig {
-    public static final String DEFAULT_CONFIG_VERSION = "v3-norm-1";
+    public static final String DEFAULT_CONFIG_VERSION = "v4-adaptive-1";
 
     public final String configVersion;
+    public final boolean adaptiveEnabled;
     public final long window60sMs;
     public final long window120sMs;
     public final long window300sMs;
@@ -37,8 +38,9 @@ public final class DetectionConfig {
     public final int campaignLockMinEvents;
     public final double campaignLockEntropyRatio;
 
-    private DetectionConfig(String configVersion) {
+    private DetectionConfig(String configVersion, boolean adaptiveEnabled) {
         this.configVersion = configVersion;
+        this.adaptiveEnabled = adaptiveEnabled;
         this.window60sMs = 60_000L;
         this.window120sMs = 120_000L;
         this.window300sMs = 300_000L;
@@ -70,6 +72,10 @@ public final class DetectionConfig {
     }
 
     public static DetectionConfig defaults() {
-        return new DetectionConfig(DEFAULT_CONFIG_VERSION);
+        return new DetectionConfig(DEFAULT_CONFIG_VERSION, true);
+    }
+
+    public static DetectionConfig staticBaseline() {
+        return new DetectionConfig("v3-static-fallback", false);
     }
 }

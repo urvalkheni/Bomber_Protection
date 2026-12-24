@@ -1,6 +1,7 @@
 package com.smsshield.bomberprotection;
 
 import android.Manifest;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -327,6 +328,12 @@ public final class ShieldEngine {
         @Override
         public boolean isFraudAlertEnabled() {
             return SettingsStore.isFraudAlertEnabled(context);
+        }
+
+        @Override
+        public boolean isDeviceLocked() {
+            KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+            return km != null && km.isKeyguardLocked();
         }
     }
 

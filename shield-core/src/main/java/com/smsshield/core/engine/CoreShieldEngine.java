@@ -1,6 +1,7 @@
 package com.smsshield.core.engine;
 
 import com.smsshield.core.config.DetectionConfig;
+import com.smsshield.core.detection.AnomalyDetector;
 import com.smsshield.core.detection.BurstDetector;
 import com.smsshield.core.detection.CampaignDetector;
 import com.smsshield.core.detection.CriticalMessageDetector;
@@ -21,6 +22,7 @@ import com.smsshield.core.ports.CampaignRepository;
 import com.smsshield.core.ports.ReputationRepository;
 import com.smsshield.core.ports.StateRepository;
 import com.smsshield.core.ports.TrustContextPort;
+import com.smsshield.core.scoring.ConfidenceScorer;
 import com.smsshield.core.scoring.RiskScorer;
 import com.smsshield.core.scoring.TrustScorer;
 import com.smsshield.core.state.EngineStateSnapshot;
@@ -45,9 +47,11 @@ public final class CoreShieldEngine {
     private final TemplateAnalyzer templateAnalyzer = new TemplateAnalyzer();
     private final CampaignDetector campaignDetector = new CampaignDetector();
     private final CriticalMessageDetector criticalMessageDetector = new CriticalMessageDetector();
+    private final AnomalyDetector anomalyDetector = new AnomalyDetector();
     private final OtpGroupManager otpGroupManager = new OtpGroupManager();
     private final RiskScorer riskScorer = new RiskScorer();
     private final TrustScorer trustScorer = new TrustScorer();
+    private final ConfidenceScorer confidenceScorer = new ConfidenceScorer();
     private final EscalationPolicy escalationPolicy = new EscalationPolicy();
     private final DecisionPolicy decisionPolicy = new DecisionPolicy();
     private final TrustPolicy trustPolicy = new TrustPolicy();
@@ -148,9 +152,17 @@ public final class CoreShieldEngine {
             senderSuccessCount, senderRecentCount, behavioralTrustPromotion
         );
 
-        int riskScore = riskScorer.computeRiskScore(ctx, config);
+        AnomalyDetector.AnomalyAssessment anomaly = anomalyDetector.evaluate(
+            safeSimContext, globalCount60, nowMs,
+            trustPort.isDeviceLocked(), hasOtpToken, config
+        );
+        int baseRiskScore = riskScorer.computeRiskScore(ctx, config);
+        int riskScore = baseRiskScore + anomaly.adaptiveRiskPoints;
         int trustScore = trustScorer.computeTrustScore(ctx, config);
-        int confidenceScore = trustScore - (riskScore * 10);
+        ConfidenceScorer.ConfidenceResult confidence = confidenceScorer.evaluate(
+            trustScore, baseRiskScore, anomaly.adaptiveRiskPoints
+        );
+        int confidenceScore = confidence.rawMargin;
 
         ShieldDecision.EscalationLevel rawEscalation = escalationPolicy.deriveEscalation(
             globalCount60, globalCount120, clusterCount120, riskScore, config
@@ -206,6 +218,9 @@ public final class CoreShieldEngine {
 
         reputationRepo.recordDecision(cluster, decision.action, nowMs);
         campaignRepo.recordCampaign(campaignId, messageHash, cluster, escalation, templateUniqueSenders, nowMs);
+        anomalyDetector.recordOutcome(
+            safeSimContext, globalCount60, nowMs, escalation, riskScore, campaignLockMode, config
+        );
         persistStateSafely(stateRepo, trustPort, nowMs);
         return decision;
     }
@@ -318,6 +333,7 @@ public final class CoreShieldEngine {
         templateAnalyzer.reset();
         otpGroupManager.reset();
         escalationPolicy.reset();
+        anomalyDetector.reset();
         recentEvents.clear();
     }
 }
