@@ -1,0 +1,202 @@
+{
+  "audit_phase": "00",
+  "branch": "audit/baseline-verification",
+  "base_commit": "e4a599d",
+  "main_commit": "77b4741",
+  "findings": [
+    {
+      "id": "F-001",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "ALLOWed SMS not persisted to Telephony.Sms.Inbox",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/SmsReceiver.java"],
+      "evidence": "SmsReceiver.onReceive logs ALLOWed SMS to AttackLogStore and returns without inserting into Telephony.Sms.Inbox.",
+      "recommended_correction": "Insert ALLOWed SMS into Telephony.Sms.Inbox with duplicate-prevention guard.",
+      "acceptance_criteria": "ALLOWed SMS appears in system SMS inbox exactly once under Robolectric/device tests."
+    },
+    {
+      "id": "F-002",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "No notification posted for ALLOWed SMS",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/SmsReceiver.java"],
+      "evidence": "SmsReceiver only invokes OtpFilterNotifier on suppressed messages; ALLOW path posts no notification.",
+      "recommended_correction": "Post standard SMS notification for ALLOWed messages (respecting mute/contact settings).",
+      "acceptance_criteria": "Legitimate SMS triggers a user-visible notification."
+    },
+    {
+      "id": "F-003",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "OemSmsNotificationListenerService cancels all SMS-like notifications when Shield is ON",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/OemSmsNotificationListenerService.java"],
+      "evidence": "onNotificationPosted calls cancelNotification(sbn.getKey()) for any package matching mms/messag/telephony/sms/hyperos whenever isShieldOn is true.",
+      "recommended_correction": "Scope cancellation strictly to recently suppressed/quarantined sender+timestamp matches.",
+      "acceptance_criteria": "ALLOWed SMS notifications are never cancelled by OemSmsNotificationListenerService."
+    },
+    {
+      "id": "F-004",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "Main-thread Room and ContactsContract queries in SmsReceiver",
+      "affected_files": [
+        "app/src/main/java/com/smsshield/bomberprotection/ShieldDatabase.java",
+        "app/src/main/java/com/smsshield/bomberprotection/SmsReceiver.java",
+        "app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"
+      ],
+      "evidence": "ShieldDatabase uses allowMainThreadQueries(); SmsReceiver.onReceive runs ShieldEngine.evaluate and AttackLogStore.addLog synchronously.",
+      "recommended_correction": "Use goAsync() with a bounded fail-open executor and remove allowMainThreadQueries().",
+      "acceptance_criteria": "No DB/ContentProvider queries run on main thread; burst of 50+ SMS causes no ANR."
+    },
+    {
+      "id": "F-005",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "In-memory sliding windows and escalation reset on process death",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"],
+      "evidence": "global60, cluster60, cluster120, template120, senderEvents120, otpGroups, and currentEscalation are static in-memory fields.",
+      "recommended_correction": "Persist engine_state and bounded recent_events in Room and hydrate on startup.",
+      "acceptance_criteria": "Process kill during ATTACK/LOCKDOWN restores escalation and recent window state."
+    },
+    {
+      "id": "F-006",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "Missing Gradle Wrapper and zero automated tests",
+      "affected_files": ["build.gradle", "settings.gradle", "app/build.gradle"],
+      "evidence": "No gradlew/gradlew.bat present; app/src/test/ and app/src/androidTest/ do not exist; gradle CLI missing locally.",
+      "recommended_correction": "Add Gradle Wrapper, CI build workflow, JUnit4/5 + Robolectric + Room migration test suites.",
+      "acceptance_criteria": "./gradlew testDebugUnitTest assembleDebug passes in CI."
+    },
+    {
+      "id": "F-007",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "Default SMS role stubs are non-functional",
+      "affected_files": [
+        "app/src/main/java/com/smsshield/bomberprotection/ComposeSmsActivity.java",
+        "app/src/main/java/com/smsshield/bomberprotection/MmsReceiver.java",
+        "app/src/main/java/com/smsshield/bomberprotection/HeadlessSmsSendService.java"
+      ],
+      "evidence": "ComposeSmsActivity immediately calls finish(); MmsReceiver.onReceive is empty; HeadlessSmsSendService returns null.",
+      "recommended_correction": "Implement functional SMS compose/send or document/support Companion Mode.",
+      "acceptance_criteria": "User can send/receive normal SMS while app holds ROLE_SMS."
+    },
+    {
+      "id": "F-008",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "removePriorPrimaryOtpFromInbox destructively deletes prior OTP",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"],
+      "evidence": "Lines 474, 492, 1141-1187 delete earlier primary OTP from Telephony.Sms.Inbox on late override.",
+      "recommended_correction": "Replace destructive inbox deletion with reversible quarantine or grouped notification.",
+      "acceptance_criteria": "No legitimate OTP is permanently deleted without user action."
+    },
+    {
+      "id": "F-009",
+      "priority": "P0",
+      "status": "CONFIRMED",
+      "title": "Timing windows rely on wall-clock System.currentTimeMillis()",
+      "affected_files": [
+        "app/src/main/java/com/smsshield/bomberprotection/SmsReceiver.java",
+        "app/src/main/java/com/smsshield/bomberprotection/SettingsStore.java"
+      ],
+      "evidence": "SmsReceiver passes System.currentTimeMillis() to ShieldEngine.evaluate; SettingsStore compares System.currentTimeMillis().",
+      "recommended_correction": "Use monotonic SystemClock.elapsedRealtime() for relative windows and detect wall-clock jumps.",
+      "acceptance_criteria": "NTP/manual clock changes do not break sliding windows or lockouts."
+    },
+    {
+      "id": "F-010",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "Missing fraud-smokescreen detection during floods",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"],
+      "evidence": "No classifier detects bank debits, UPI collect requests, or SIM-swap alerts arriving during ATTACK/LOCKDOWN.",
+      "recommended_correction": "Add CriticalMessageDetector to surface high-priority fraud alerts during floods.",
+      "acceptance_criteria": "Sensitive financial/SIM-swap SMS during ATTACK surfaces alert and is never silently buried."
+    },
+    {
+      "id": "F-011",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "Missing call-bombing protection",
+      "affected_files": ["app/src/main/AndroidManifest.xml"],
+      "evidence": "No CallScreeningService declared in AndroidManifest.xml.",
+      "recommended_correction": "Add optional CallScreeningService active during ATTACK/LOCKDOWN.",
+      "acceptance_criteria": "Unknown flood calls are screened/silenced when Call Screening role is granted."
+    },
+    {
+      "id": "F-012",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "Template hashing lacks NFKC, zero-width stripping, and digit folding",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"],
+      "evidence": "messageHash() only lowercases, strips \\d, and collapses whitespace.",
+      "recommended_correction": "Add NFKC normalization, zero-width/directional char stripping, and Unicode digit folding.",
+      "acceptance_criteria": "Obfuscated OTP templates collapse to identical messageHash."
+    },
+    {
+      "id": "F-013",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "Backup rules unlinked and stale",
+      "affected_files": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/xml/backup_rules.xml"
+      ],
+      "evidence": "allowBackup=true without fullBackupContent; backup_rules.xml only excludes attack_logs.xml, not shield.db or shield_settings.xml.",
+      "recommended_correction": "Link backup_rules.xml and data_extraction_rules.xml excluding shield.db and shield_settings.xml (or set allowBackup=false).",
+      "acceptance_criteria": "Sensitive DB and SharedPreferences are excluded from Android cloud/ADB backup."
+    },
+    {
+      "id": "F-014",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "CSV export vulnerable to spreadsheet formula injection",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/AttackLogStore.java"],
+      "evidence": "csvCell() only escapes double quotes without prefixing =, +, -, @, \\t, \\r.",
+      "recommended_correction": "Neutralize formula prefixes in csvCell() while preserving phone numbers like +91...",
+      "acceptance_criteria": "Unit test confirms =CMD()/@SUM() payloads are neutralized in CSV output."
+    },
+    {
+      "id": "F-015",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "Plaintext OTPs and SMS bodies stored in logs and external JSON exports",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/AttackLogStore.java"],
+      "evidence": "addLog stores full body; exportJson writes raw body to getExternalFilesDir(null)/exports/.",
+      "recommended_correction": "Redact/mask OTPs by default in exports and use FileProvider/scoped sharing.",
+      "acceptance_criteria": "Default forensic exports mask OTP digits unless explicit recovery export is requested."
+    },
+    {
+      "id": "F-016",
+      "priority": "P1",
+      "status": "CONFIRMED",
+      "title": "Auto-trust after 3 ALLOWed OTPs is vulnerable to trust poisoning",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"],
+      "evidence": "Lines 397-404 permanently add sender to learned_trusted_senders after 3 ALLOWed OTPs.",
+      "recommended_correction": "Require time-spaced deliveries, zero prior risk flags, and decay/revocation on suspicious behavior.",
+      "acceptance_criteria": "3 rapid OTPs from an unknown sender do not grant permanent bypass."
+    },
+    {
+      "id": "F-017",
+      "priority": "P2",
+      "status": "CONFIRMED",
+      "title": "DLT -[STPG] suffixes not stripped in resolveServiceIdentity",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/ShieldEngine.java"],
+      "evidence": "clusterKey strips prefix before '-', but resolveServiceIdentity does not strip trailing -[STPG] category tags.",
+      "recommended_correction": "Strip Indian DLT -[STPG] suffix in SenderNormalizer.",
+      "acceptance_criteria": "VM-MARUTI-S and JD-MARUTI-T resolve to the same service identity."
+    },
+    {
+      "id": "F-018",
+      "priority": "P2",
+      "status": "CONFIRMED",
+      "title": "SmsNotificationSuppressor cancels IDs 0..20 in own NotificationManager",
+      "affected_files": ["app/src/main/java/com/smsshield/bomberprotection/SmsNotificationSuppressor.java"],
+      "evidence": "cancelNotificationIdRange cancels IDs 0..20 on this app's NotificationManager.",
+      "recommended_correction": "Replace brute-force ID cancellation with scoped listener suppression.",
+      "acceptance_criteria": "Own app notifications are never clobbered by brute-force ID sweeps."
+    }
+  ]
+}
