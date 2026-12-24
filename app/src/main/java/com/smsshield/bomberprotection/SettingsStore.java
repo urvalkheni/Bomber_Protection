@@ -3,6 +3,8 @@ package com.smsshield.bomberprotection;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.smsshield.core.policy.CompanionProtectionPolicy;
+
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,6 +25,7 @@ public final class SettingsStore {
     private static final String KEY_REJECT_CALLS_DURING_FLOOD = "reject_calls_during_flood";
     private static final String KEY_EMERGENCY_CALL_LOCKDOWN = "emergency_call_lockdown";
     private static final String KEY_RETENTION_DAYS = "forensic_retention_days";
+    private static final String KEY_PROTECTION_MODE = "protection_mode";
     private static final String KEY_EXPECT_OTP_UNTIL_MS = "expect_otp_until_ms";
     private static final String KEY_LEARNED_TRUSTED_SENDERS = "learned_trusted_senders";
     private static final String KEY_EXPECT_OTP_MAX_MESSAGES = "expect_otp_max_messages";
@@ -180,6 +183,19 @@ public final class SettingsStore {
 
     public static void setRetentionDays(Context context, int days) {
         prefs(context).edit().putInt(KEY_RETENTION_DAYS, Math.max(1, days)).apply();
+    }
+
+    public static CompanionProtectionPolicy.ProtectionMode getProtectionMode(Context context) {
+        String raw = prefs(context).getString(KEY_PROTECTION_MODE, CompanionProtectionPolicy.ProtectionMode.FULL_DEFAULT_SMS.name());
+        try {
+            return CompanionProtectionPolicy.ProtectionMode.valueOf(raw);
+        } catch (IllegalArgumentException e) {
+            return CompanionProtectionPolicy.ProtectionMode.FULL_DEFAULT_SMS;
+        }
+    }
+
+    public static void setProtectionMode(Context context, CompanionProtectionPolicy.ProtectionMode mode) {
+        prefs(context).edit().putString(KEY_PROTECTION_MODE, mode.name()).apply();
     }
 
     public static void startExpectOtpWindow(Context context) {
