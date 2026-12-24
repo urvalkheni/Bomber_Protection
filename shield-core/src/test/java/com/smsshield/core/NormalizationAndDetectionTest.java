@@ -117,6 +117,9 @@ public class NormalizationAndDetectionTest {
         @Override public int incrementSenderSuccessCount(String s) { return 1; }
         @Override public void addLearnedTrustedSender(String s) {}
         @Override public void clearSenderSuccessCount(String s) {}
+        @Override public long getSenderLastSuccessMs(String s) { return 0L; }
+        @Override public void setSenderLastSuccessMs(String s, long nowMs) {}
+        @Override public void revokeLearnedTrustedSender(String s) {}
         @Override public long getLockdownMinutes() { return 5L; }
         @Override public long getLockdownUntilMs() { return 0L; }
         @Override public void setLockdownUntilMs(long untilMs) {}

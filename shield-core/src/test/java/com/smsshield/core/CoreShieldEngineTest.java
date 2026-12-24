@@ -147,6 +147,9 @@ public class CoreShieldEngineTest {
         }
         @Override public void addLearnedTrustedSender(String sender) { learned.add(sender); }
         @Override public void clearSenderSuccessCount(String sender) { successCounts.remove(sender); }
+        @Override public long getSenderLastSuccessMs(String sender) { return 0L; }
+        @Override public void setSenderLastSuccessMs(String sender, long nowMs) {}
+        @Override public void revokeLearnedTrustedSender(String sender) { learned.remove(sender); }
         @Override public long getLockdownMinutes() { return 5L; }
         @Override public long getLockdownUntilMs() { return lockdownUntilMs; }
         @Override public void setLockdownUntilMs(long untilMs) { lockdownUntilMs = untilMs; }

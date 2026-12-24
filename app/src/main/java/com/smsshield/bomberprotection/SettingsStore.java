@@ -23,6 +23,8 @@ public final class SettingsStore {
     private static final String KEY_EXPECT_OTP_MAX_MESSAGES = "expect_otp_max_messages";
     private static final String KEY_ATTACK_COOLDOWN_MS = "attack_cooldown_ms";
     private static final String KEY_SENDER_SUCCESS_PREFIX = "sender_success_";
+    private static final String KEY_SENDER_LAST_SUCCESS_PREFIX = "sender_last_success_";
+    private static final String KEY_RESTORE_FEEDBACK_PREFIX = "sender_restore_feedback_";
     private static final String KEY_EXPECT_OTP_SERVICE_WINDOWS = "expect_otp_service_windows";
     private static final String GLOBAL_INTENT_SERVICE = "__global__";
 
@@ -281,11 +283,50 @@ public final class SettingsStore {
         if (sender == null) {
             return;
         }
-        prefs(context).edit().remove(successCounterKey(sender.trim())).apply();
+        String trimmed = sender.trim();
+        prefs(context).edit()
+            .remove(successCounterKey(trimmed))
+            .remove(lastSuccessKey(trimmed))
+            .apply();
+    }
+
+    public static long getSenderLastSuccessMs(Context context, String sender) {
+        if (sender == null || sender.trim().isEmpty()) {
+            return 0L;
+        }
+        return prefs(context).getLong(lastSuccessKey(sender.trim()), 0L);
+    }
+
+    public static void setSenderLastSuccessMs(Context context, String sender, long nowMs) {
+        if (sender == null || sender.trim().isEmpty()) {
+            return;
+        }
+        prefs(context).edit().putLong(lastSuccessKey(sender.trim()), nowMs).apply();
+    }
+
+    public static void recordUserRestoreFeedback(Context context, String sender) {
+        if (sender == null || sender.trim().isEmpty()) {
+            return;
+        }
+        String key = KEY_RESTORE_FEEDBACK_PREFIX + sender.trim().toLowerCase(Locale.US);
+        SharedPreferences p = prefs(context);
+        p.edit().putInt(key, p.getInt(key, 0) + 1).apply();
+    }
+
+    public static int getUserRestoreFeedbackCount(Context context, String sender) {
+        if (sender == null || sender.trim().isEmpty()) {
+            return 0;
+        }
+        String key = KEY_RESTORE_FEEDBACK_PREFIX + sender.trim().toLowerCase(Locale.US);
+        return prefs(context).getInt(key, 0);
     }
 
     private static String successCounterKey(String sender) {
         return KEY_SENDER_SUCCESS_PREFIX + sender.toLowerCase(Locale.US);
+    }
+
+    private static String lastSuccessKey(String sender) {
+        return KEY_SENDER_LAST_SUCCESS_PREFIX + sender.toLowerCase(Locale.US);
     }
 
     private static String normalizeServiceKey(String serviceKey) {

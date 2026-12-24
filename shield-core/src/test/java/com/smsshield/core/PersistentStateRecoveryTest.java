@@ -167,6 +167,9 @@ public class PersistentStateRecoveryTest {
         @Override public int incrementSenderSuccessCount(String s) { int n = getSenderSuccessCount(s) + 1; success.put(s, n); return n; }
         @Override public void addLearnedTrustedSender(String s) { learned.add(s); }
         @Override public void clearSenderSuccessCount(String s) { success.remove(s); }
+        @Override public long getSenderLastSuccessMs(String s) { return 0L; }
+        @Override public void setSenderLastSuccessMs(String s, long nowMs) {}
+        @Override public void revokeLearnedTrustedSender(String s) { learned.remove(s); }
         @Override public long getLockdownMinutes() { return 5L; }
         @Override public long getLockdownUntilMs() { return lockdownUntilMs; }
         @Override public void setLockdownUntilMs(long untilMs) { lockdownUntilMs = untilMs; }
