@@ -44,22 +44,24 @@ public class SmsReceiverAndLifecycleTest {
 
     @Before
     public void setUp() {
+        SmsTestSupport.installStorageKey();
         context = ApplicationProvider.getApplicationContext();
         inbox = SmsTestSupport.installInbox();
-        ShieldDatabase.resetForTest();
+        ShieldDatabase.closeInstance();
         context.deleteDatabase("shield.db");
-        ShieldEngine.resetForTest();
-        SmsInboxWriter.resetForTest();
-        SuppressedNotificationRegistry.resetForTest();
+        ShieldEngine.resetState();
+        SmsInboxWriter.clearRecentWrites();
+        SuppressedNotificationRegistry.clear();
         SettingsStore.setShieldOn(context, true);
     }
 
     @After
     public void tearDown() {
-        ShieldEngine.resetForTest();
-        SmsInboxWriter.resetForTest();
-        SuppressedNotificationRegistry.resetForTest();
-        ShieldDatabase.resetForTest();
+        QuarantineCrypto.setKeySourceForTest(null);
+        ShieldEngine.resetState();
+        SmsInboxWriter.clearRecentWrites();
+        SuppressedNotificationRegistry.clear();
+        ShieldDatabase.closeInstance();
         context.deleteDatabase("shield.db");
     }
 
@@ -100,7 +102,10 @@ public class SmsReceiverAndLifecycleTest {
             SmsDeliveryCoordinator.deliverFailOpen(
                 context, "+15550101235", "Call me after lunch", now, 1, "test_fail_open"
             );
-            assertEquals(1, ShieldDatabase.get(context).deliveryRecordDao().pendingOlderThan(now).size());
+            List<DeliveryRecordEntity> pending = ShieldDatabase.get(context).deliveryRecordDao().pendingOlderThan(now);
+            assertEquals(1, pending.size());
+            assertTrue(pending.get(0).body.startsWith("enc_v1:"));
+            assertFalse(pending.get(0).body.contains("Call me after lunch"));
             assertEquals(0, SmsDeliveryCoordinator.reconcilePendingDeliveries(context, now + 6_000L));
 
             inbox.unavailable = false;
@@ -134,7 +139,8 @@ public class SmsReceiverAndLifecycleTest {
         runOnIo(() -> {
             DeliveryRecordEntity pending = new DeliveryRecordEntity();
             pending.sender = "+15550109999";
-            pending.body = "Interrupted message";
+            pending.body = QuarantineCrypto.encrypt(QuarantineCrypto.RecordType.DELIVERY_JOURNAL,
+                pending.sender, now - 10_000L, "Interrupted message");
             pending.simContext = "slot_0";
             pending.subId = 1;
             pending.dedupKey = pending.sender + "|" + pending.body.hashCode();

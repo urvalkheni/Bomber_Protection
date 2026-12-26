@@ -7,6 +7,7 @@ room = "2.6.1"
 junit = "4.13.2"
 robolectric = "4.13"
 androidxTestCore = "1.6.1"
+androidxTestRunner = "1.6.2"
 mockito = "5.14.2"
 
 [libraries]
@@ -19,6 +20,7 @@ androidx-room-testing = { group = "androidx.room", name = "room-testing", versio
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 
 [plugins]

@@ -77,7 +77,7 @@ public final class FraudAlertNotifier {
         NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, builder.build());
     }
 
-    static void resetForTest() {
+    static void clearCooldown() {
         lastAlertMs = 0L;
     }
 

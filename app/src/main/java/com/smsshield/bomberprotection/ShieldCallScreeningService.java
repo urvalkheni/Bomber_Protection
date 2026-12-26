@@ -71,6 +71,10 @@ public class ShieldCallScreeningService extends CallScreeningService {
         respondToCall(callDetails, response.build());
     }
 
+    static void resetState() {
+        POLICY.reset();
+    }
+
     private CallDecision evaluateCall(String caller, long nowMs) {
         boolean whitelisted = isWhitelisted(this, caller);
         boolean contact = isContact(this, caller);

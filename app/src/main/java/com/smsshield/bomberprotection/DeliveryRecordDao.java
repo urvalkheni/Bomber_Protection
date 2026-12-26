@@ -11,7 +11,7 @@ public interface DeliveryRecordDao {
     @Insert
     long insert(DeliveryRecordEntity record);
 
-    @Query("UPDATE delivery_records SET status = :status, updatedAtMs = :updatedAtMs WHERE id = :id")
+    @Query("UPDATE delivery_records SET status = :status, body = '', updatedAtMs = :updatedAtMs WHERE id = :id")
     void updateStatus(long id, String status, long updatedAtMs);
 
     @Query("SELECT * FROM delivery_records WHERE status = 'PENDING' AND createdAtMs <= :olderThanMs ORDER BY createdAtMs ASC LIMIT 50")

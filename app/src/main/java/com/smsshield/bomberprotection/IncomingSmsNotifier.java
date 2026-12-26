@@ -24,9 +24,7 @@ public final class IncomingSmsNotifier {
     }
 
     public static void notifyIncomingSms(Context context, String sender, String body) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED) {
+        if (!canNotify(context)) {
             return;
         }
 
@@ -59,7 +57,35 @@ public final class IncomingSmsNotifier {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE);
 
         int notificationId = NOTIFICATION_BASE_ID + Math.abs(displaySender.hashCode() % 500);
-        NotificationManagerCompat.from(appContext).notify(notificationId, builder.build());
+        postNotification(appContext, notificationId, builder);
+    }
+
+    static void notifyDeliveryUnavailable(Context context) {
+        if (!canNotify(context)) {
+            return;
+        }
+        ensureChannel(context);
+        NotificationCompat.Builder alert = new NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_notify_error)
+            .setContentTitle(context.getString(R.string.sms_storage_error_title))
+            .setContentText(context.getString(R.string.sms_storage_error_message))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true);
+        postNotification(context, 5199, alert);
+    }
+
+    private static void postNotification(Context context, int id, NotificationCompat.Builder builder) {
+        try {
+            NotificationManagerCompat.from(context).notify(id, builder.build());
+        } catch (SecurityException permissionRevoked) {
+            // A permission change during delivery must not interrupt SMS handling.
+        }
+    }
+
+    private static boolean canNotify(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+            || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     private static void ensureChannel(Context context) {

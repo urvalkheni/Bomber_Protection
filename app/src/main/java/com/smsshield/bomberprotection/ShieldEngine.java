@@ -148,7 +148,7 @@ public final class ShieldEngine {
         return CORE_ENGINE.isPanicModeActive();
     }
 
-    static synchronized void resetForTest() {
+    static synchronized void resetState() {
         CORE_ENGINE.reset();
     }
 

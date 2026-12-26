@@ -17,7 +17,7 @@ public final class SmsDeliveryCoordinator {
     private SmsDeliveryCoordinator() {
     }
 
-    public static void handleIncomingSms(Context context, String sender, String body,
+    public static synchronized void handleIncomingSms(Context context, String sender, String body,
                                          String simContext, int subId, long receivedAtMs) {
         long journalId = recordPending(context, sender, body, simContext, subId, receivedAtMs);
 
@@ -30,20 +30,12 @@ public final class SmsDeliveryCoordinator {
         }
 
         if (decision.shouldSuppressDelivery()) {
+            if (!persistSuppressed(context, sender, body, decision, journalId, receivedAtMs)) {
+                deliverFailOpen(context, sender, body, receivedAtMs, subId, "quarantine_storage_unavailable", journalId);
+                return;
+            }
             SuppressedNotificationRegistry.recordSuppressed(sender, body, receivedAtMs);
             SmsNotificationSuppressor.suppress(context);
-            updateJournalStatus(context, journalId, "SUPPRESSED", receivedAtMs);
-            safeLog(
-                context,
-                sender,
-                body,
-                decision.action.name(),
-                decision.reason,
-                decision.escalation.name(),
-                decision.cluster,
-                decision.messageHash,
-                decision.campaignId
-            );
             if (isOtpMessage(body)) {
                 OtpFilterNotifier.notifyFilteredOtp(context);
             }
@@ -53,6 +45,9 @@ public final class SmsDeliveryCoordinator {
         SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, receivedAtMs, subId);
         if (result != SmsInboxWriter.WriteResult.FAILED) {
             updateJournalStatus(context, journalId, "DELIVERED", System.currentTimeMillis());
+        }
+        if (result == SmsInboxWriter.WriteResult.FAILED && journalId <= 0L) {
+            IncomingSmsNotifier.notifyDeliveryUnavailable(context);
         }
         if (result == SmsInboxWriter.WriteResult.INSERTED) {
             if (decision.criticalAlert && SettingsStore.isFraudAlertEnabled(context)) {
@@ -71,12 +66,11 @@ public final class SmsDeliveryCoordinator {
         String deliveryReason = switch (result) {
             case INSERTED -> decision.reason;
             case ALREADY_PRESENT -> "duplicate_skipped";
-            case FAILED -> "inbox_write_pending";
+            case FAILED -> journalId > 0L ? "inbox_write_pending" : "inbox_write_unrecoverable";
         };
         safeLog(
             context,
             sender,
-            body,
             decision.action.name(),
             deliveryReason,
             decision.escalation.name(),
@@ -86,7 +80,7 @@ public final class SmsDeliveryCoordinator {
         );
     }
 
-    public static void deliverFailOpen(Context context, String sender, String body,
+    public static synchronized void deliverFailOpen(Context context, String sender, String body,
                                        long receivedAtMs, int subId, String reason) {
         long journalId = recordPending(context, sender, body, "sim_unknown", subId, receivedAtMs);
         deliverFailOpen(context, sender, body, receivedAtMs, subId, reason, journalId);
@@ -98,15 +92,19 @@ public final class SmsDeliveryCoordinator {
         if (result != SmsInboxWriter.WriteResult.FAILED) {
             updateJournalStatus(context, journalId, "FAILED_OPEN", System.currentTimeMillis());
         }
+        if (result == SmsInboxWriter.WriteResult.FAILED && journalId <= 0L) {
+            IncomingSmsNotifier.notifyDeliveryUnavailable(context);
+        }
         if (result == SmsInboxWriter.WriteResult.INSERTED) {
             IncomingSmsNotifier.notifyIncomingSms(context, sender, body);
         }
+        String deliveryReason = result != SmsInboxWriter.WriteResult.FAILED ? reason
+            : journalId > 0L ? "fail_open_inbox_write_pending" : "inbox_write_unrecoverable";
         safeLog(
             context,
             sender,
-            body,
             ShieldEngine.Action.ALLOW.name(),
-            result == SmsInboxWriter.WriteResult.FAILED ? "fail_open_inbox_write_pending" : reason,
+            deliveryReason,
             ShieldEngine.getCurrentEscalation().name(),
             "UNKNOWN",
             "",
@@ -117,14 +115,21 @@ public final class SmsDeliveryCoordinator {
     /**
      * Idempotent reconciliation for interrupted {@code PENDING} delivery records.
      */
-    public static int reconcilePendingDeliveries(Context context, long nowMs) {
+    public static synchronized int reconcilePendingDeliveries(Context context, long nowMs) {
         int reconciled = 0;
         try {
             DeliveryRecordDao dao = ShieldDatabase.get(context).deliveryRecordDao();
             List<DeliveryRecordEntity> pending = dao.pendingOlderThan(nowMs - RECONCILE_AGE_MS);
             for (DeliveryRecordEntity record : pending) {
+                String body;
+                try {
+                    body = QuarantineCrypto.decrypt(QuarantineCrypto.RecordType.DELIVERY_JOURNAL,
+                        record.sender, record.createdAtMs, record.body);
+                } catch (IllegalStateException unavailable) {
+                    continue;
+                }
                 SmsInboxWriter.WriteResult result = SmsInboxWriter.write(
-                    context, record.sender, record.body, record.createdAtMs, record.subId
+                    context, record.sender, body, record.createdAtMs, record.subId
                 );
                 if (result == SmsInboxWriter.WriteResult.FAILED) {
                     continue;
@@ -132,12 +137,29 @@ public final class SmsDeliveryCoordinator {
                 dao.updateStatus(record.id, "DELIVERED", nowMs);
                 reconciled++;
                 if (result == SmsInboxWriter.WriteResult.INSERTED) {
-                    IncomingSmsNotifier.notifyIncomingSms(context, record.sender, record.body);
+                    IncomingSmsNotifier.notifyIncomingSms(context, record.sender, body);
                 }
             }
         } catch (Throwable ignored) {
         }
         return reconciled;
+    }
+
+    private static boolean persistSuppressed(Context context, String sender, String body,
+                                             ShieldEngine.Decision decision, long journalId, long nowMs) {
+        try {
+            ShieldDatabase db = ShieldDatabase.get(context);
+            db.runInTransaction(() -> {
+                AttackLogStore.addLog(context, sender, body, decision.action.name(), decision.reason,
+                    decision.escalation.name(), decision.cluster, decision.messageHash, decision.campaignId);
+                if (journalId > 0L) {
+                    db.deliveryRecordDao().updateStatus(journalId, "SUPPRESSED", nowMs);
+                }
+            });
+            return true;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private static long recordPending(Context context, String sender, String body,
@@ -146,10 +168,10 @@ public final class SmsDeliveryCoordinator {
             DeliveryRecordDao dao = ShieldDatabase.get(context).deliveryRecordDao();
             DeliveryRecordEntity entity = new DeliveryRecordEntity();
             entity.sender = sender == null ? "" : sender.trim();
-            entity.body = body == null ? "" : body;
+            entity.body = QuarantineCrypto.encrypt(
+                QuarantineCrypto.RecordType.DELIVERY_JOURNAL, entity.sender, createdAtMs, body);
             entity.simContext = simContext == null ? "sim_unknown" : simContext;
             entity.subId = subId;
-            entity.dedupKey = entity.sender + "|" + entity.body.hashCode();
             entity.status = "PENDING";
             entity.createdAtMs = createdAtMs;
             entity.updatedAtMs = createdAtMs;
@@ -171,14 +193,14 @@ public final class SmsDeliveryCoordinator {
         }
     }
 
-    private static void safeLog(Context context, String sender, String body, String action,
+    private static void safeLog(Context context, String sender, String action,
                                 String reason, String escalation, String cluster,
                                 String messageHash, String campaignId) {
         try {
             AttackLogStore.addLog(
                 context,
                 sender,
-                body,
+                "",
                 action,
                 reason,
                 escalation,

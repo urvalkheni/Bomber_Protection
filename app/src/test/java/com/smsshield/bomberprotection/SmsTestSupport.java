@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import javax.crypto.spec.SecretKeySpec;
+
 final class SmsTestSupport {
     private SmsTestSupport() {}
 
@@ -35,6 +37,13 @@ final class SmsTestSupport {
                 }
             }
         };
+    }
+
+    static QuarantineCrypto.KeySource installStorageKey() {
+        SecretKeySpec key = new SecretKeySpec(new byte[32], "AES");
+        QuarantineCrypto.KeySource source = create -> key;
+        QuarantineCrypto.setKeySourceForTest(source);
+        return source;
     }
 
     static InboxProvider installInbox() {

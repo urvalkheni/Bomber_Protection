@@ -39,8 +39,8 @@ public class ShieldEngineCharacterizationTest {
         testClockMs = new AtomicLong(1_700_000_000_000L);
         SettingsStore.setClockForTest(testClockMs::get);
         context.getSharedPreferences("shield_settings", Context.MODE_PRIVATE).edit().clear().commit();
-        ShieldDatabase.resetForTest();
-        ShieldEngine.resetForTest();
+        ShieldDatabase.closeInstance();
+        ShieldEngine.resetState();
         SettingsStore.setShieldOn(context, true);
         SettingsStore.setContactsOnly(context, false);
         SettingsStore.setStrictPolicy(context, true);
@@ -48,8 +48,8 @@ public class ShieldEngineCharacterizationTest {
 
     @After
     public void tearDown() {
-        ShieldEngine.resetForTest();
-        ShieldDatabase.resetForTest();
+        ShieldEngine.resetState();
+        ShieldDatabase.closeInstance();
         SettingsStore.resetClockForTest();
     }
 

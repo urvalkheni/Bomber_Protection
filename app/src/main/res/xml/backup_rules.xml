@@ -5,4 +5,5 @@
     <exclude domain="database" path="shield.db-shm" />
     <exclude domain="sharedpref" path="shield_settings.xml" />
     <exclude domain="sharedpref" path="otp_filter_notifications.xml" />
+    <exclude domain="file" path="exports/" />
 </full-backup-content>

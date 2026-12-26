@@ -119,18 +119,22 @@ public final class AttackLogStore {
         return value == null ? "" : value;
     }
 
-    public static synchronized void addLog(Context context, String sender, String body, String action,
+    public static void addLog(Context context, String sender, String body, String action,
                                            String reason) {
         addLog(context, sender, body, action, reason, "NORMAL", "UNKNOWN", "", "");
     }
 
-    public static synchronized void addLog(Context context, String sender, String body, String action,
+    public static void addLog(Context context, String sender, String body, String action,
                                            String reason, String escalation, String cluster,
                                            String messageHash, String campaignId) {
+        long timestamp = System.currentTimeMillis();
+        String safeSender = sanitize(sender);
         AttackLogEntity entity = new AttackLogEntity(
-            System.currentTimeMillis(),
-            sanitize(sender),
-            sanitize(body),
+            timestamp,
+            safeSender,
+            isRestorable(action)
+                ? QuarantineCrypto.encrypt(QuarantineCrypto.RecordType.ATTACK_LOG, safeSender, timestamp, body)
+                : "",
             sanitize(action),
             sanitize(reason),
             sanitize(escalation),
@@ -139,9 +143,12 @@ public final class AttackLogStore {
             sanitize(campaignId)
         );
 
-        AttackLogDao attackLogDao = dao(context);
-        attackLogDao.insert(entity);
-        attackLogDao.trimTo(MAX_LOG_ITEMS);
+        ShieldDatabase database = ShieldDatabase.get(context);
+        database.runInTransaction(() -> {
+            AttackLogDao attackLogDao = database.attackLogDao();
+            attackLogDao.insert(entity);
+            attackLogDao.trimTo(MAX_LOG_ITEMS);
+        });
     }
 
     public static List<LogItem> getLogs(Context context) {
@@ -151,7 +158,7 @@ public final class AttackLogStore {
             out.add(new LogItem(
                 item.id,
                 item.sender,
-                item.body,
+                bodyForDisplay(item),
                 item.timestamp,
                 item.action,
                 item.reason,
@@ -172,11 +179,12 @@ public final class AttackLogStore {
             if (!"QUARANTINED".equals(item.action)) {
                 continue;
             }
-            if (!isOtpBody(item.body)) {
+            String body = bodyForDisplay(item);
+            if (!isOtpBody(body)) {
                 continue;
             }
 
-            String serviceIdentity = extractServiceIdentity(item.body, item.sender, item.cluster);
+            String serviceIdentity = extractServiceIdentity(body, item.sender, item.cluster);
             String messageHash = sanitize(item.templateHash);
             String key = serviceIdentity + "::" + messageHash;
 
@@ -235,12 +243,11 @@ public final class AttackLogStore {
             obj.put("campaign_id", item.campaignId);
             obj.put("escalation", item.escalation);
             obj.put("config_version", DetectionConfig.DEFAULT_CONFIG_VERSION);
-            obj.put("body_redacted", SensitiveDataRedactor.redactOtps(item.body));
             array.put(obj);
         }
 
         JSONObject envelope = new JSONObject();
-        envelope.put("schema", "bomber_protection_forensic_v2");
+        envelope.put("schema", "bomber_protection_forensic_v3");
         envelope.put("disclaimer", "Local observational log; not a cryptographically signed carrier record.");
         envelope.put("records_sha256", SensitiveDataRedactor.sha256Hex(array.toString()));
         envelope.put("records", array);
@@ -322,13 +329,6 @@ public final class AttackLogStore {
         });
     }
 
-    public static void deleteAllForensicData(Context context) {
-        ShieldDatabase db = ShieldDatabase.get(context);
-        db.protectionIncidentDao().clear();
-        db.engineStateDao().clear();
-        db.recentEventDao().clear();
-    }
-
     private static boolean isOtpBody(String body) {
         if (body == null || body.isEmpty()) {
             return false;
@@ -372,6 +372,22 @@ public final class AttackLogStore {
         return normalized;
     }
 
+    static boolean isRestorable(String action) {
+        return "QUARANTINED".equals(action) || "SILENCED".equals(action) || "BLOCKED".equals(action);
+    }
+
+    private static String bodyForDisplay(AttackLogEntity item) {
+        try {
+            return decryptBody(item);
+        } catch (IllegalStateException unavailable) {
+            return "[Message unavailable]";
+        }
+    }
+
+    private static String decryptBody(AttackLogEntity item) {
+        return QuarantineCrypto.decrypt(QuarantineCrypto.RecordType.ATTACK_LOG, item.sender, item.timestamp, item.body);
+    }
+
     public static synchronized boolean restoreQuarantined(Context context, long logId) {
         AttackLogDao attackLogDao = dao(context);
         AttackLogEntity record = attackLogDao.byId(logId);
@@ -381,18 +397,24 @@ public final class AttackLogStore {
         if ("RESTORED".equals(record.action)) {
             return true;
         }
-        if (!"QUARANTINED".equals(record.action)) {
+        if (!isRestorable(record.action)) {
             return false;
         }
 
+        String body;
+        try {
+            body = decryptBody(record);
+        } catch (IllegalStateException unavailable) {
+            return false;
+        }
         boolean inserted = SmsInboxWriter.insertIfNotDuplicate(
             context,
             record.sender,
-            record.body,
+            body,
             record.timestamp > 0L ? record.timestamp : System.currentTimeMillis(),
             -1
         );
-        if (!inserted && !SmsInboxWriter.existsInInbox(context, record.sender, record.body, 0L)) {
+        if (!inserted && !SmsInboxWriter.existsInInbox(context, record.sender, body, 0L)) {
             return false;
         }
         attackLogDao.updateDecision(logId, "RESTORED", "restored_from_quarantine");
