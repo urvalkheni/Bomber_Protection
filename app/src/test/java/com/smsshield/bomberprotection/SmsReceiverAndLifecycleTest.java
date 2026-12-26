@@ -1,6 +1,7 @@
 package com.smsshield.bomberprotection;
 
 import android.app.Notification;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -20,7 +21,9 @@ import org.robolectric.annotation.Config;
 
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -80,17 +83,53 @@ public class SmsReceiverAndLifecycleTest {
     }
 
     @Test
-    public void smsDeliveryCoordinator_persistsAllowedSmsAndPreventsDuplicates() throws Exception {
+    public void smsDeliveryCoordinator_persistsAllowedSmsAndPreventsExactDuplicatesOnly() throws Exception {
         long now = System.currentTimeMillis();
         runOnIo(() -> {
             SmsDeliveryCoordinator.handleIncomingSms(
-                context, "+15550101234", "See you at 6pm", "slot_0", 1, now
+                context, "+15550101234", "OK", "slot_0", 1, now, now
             );
             return null;
         });
 
-        assertTrue(SmsInboxWriter.existsInInbox(context, "+15550101234", "See you at 6pm", now - 5_000L));
-        assertFalse(SmsInboxWriter.insertIfNotDuplicate(context, "+15550101234", "See you at 6pm", now + 1_000L, 1));
+        assertTrue(SmsInboxWriter.existsInInbox(context, "+15550101234", "OK", now - 5_000L));
+        // Exact same sender, body, subId, and timestamp is deduplicated.
+        assertFalse(SmsInboxWriter.insertIfNotDuplicate(context, "+15550101234", "OK", now, 1));
+        // Distinct message 2 seconds later with identical body must still be delivered.
+        assertTrue(SmsInboxWriter.insertIfNotDuplicate(context, "+15550101234", "OK", now + 2_000L, 1));
+        // Same timestamp/body on a different SIM must still be delivered.
+        assertTrue(SmsInboxWriter.insertIfNotDuplicate(context, "+15550101234", "OK", now, 2));
+    }
+
+    @Test
+    public void queueOverflow_deliversFailOpenOffMainThreadAndFinishesPendingResult() throws Exception {
+        long now = System.currentTimeMillis();
+        BroadcastReceiver.PendingResult pendingResult = Mockito.mock(BroadcastReceiver.PendingResult.class);
+        CountDownLatch finished = new CountDownLatch(1);
+        Mockito.doAnswer(invocation -> {
+            finished.countDown();
+            return null;
+        }).when(pendingResult).finish();
+
+        SmsReceiver.SmsTask task = new SmsReceiver.SmsTask(
+            context,
+            "+15550108888",
+            "Queue overflow emergency message",
+            "slot_1",
+            2,
+            now,
+            now,
+            pendingResult
+        );
+
+        // Must not throw IllegalStateException on main thread (Room queries are dispatched to IO).
+        SmsReceiver.handleOverflow(task);
+
+        assertTrue("PendingResult.finish() was not called", finished.await(5, TimeUnit.SECONDS));
+        verify(pendingResult).finish();
+        assertTrue(SmsInboxWriter.existsInInbox(
+            context, "+15550108888", "Queue overflow emergency message", now - 5_000L
+        ));
     }
 
     @Test

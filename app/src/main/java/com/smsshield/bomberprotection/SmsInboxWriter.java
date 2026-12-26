@@ -47,13 +47,13 @@ public final class SmsInboxWriter {
         String safeBody = body == null ? "" : body;
         long safeTime = timestampMs > 0L ? timestampMs : System.currentTimeMillis();
 
-        String dedupKey = buildDedupKey(safeSender, safeBody);
+        String dedupKey = buildDedupKey(safeSender, safeBody, subId, safeTime);
         Long previousMs = RECENT_WRITES.get(dedupKey);
         if (previousMs != null && (safeTime - previousMs) <= DUPLICATE_WINDOW_MS) {
             return WriteResult.ALREADY_PRESENT;
         }
 
-        if (existsInInbox(context, safeSender, safeBody, safeTime - DUPLICATE_WINDOW_MS)) {
+        if (existsExactInInbox(context, safeSender, safeBody, safeTime, subId)) {
             RECENT_WRITES.put(dedupKey, safeTime);
             return WriteResult.ALREADY_PRESENT;
         }
@@ -119,6 +119,52 @@ public final class SmsInboxWriter {
         return false;
     }
 
+    private static boolean existsExactInInbox(Context context, String safeSender, String safeBody,
+                                              long exactTimestampMs, int subId) {
+        String[] projection = new String[]{
+            Telephony.Sms._ID,
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.SUBSCRIPTION_ID
+        };
+        String selection = Telephony.Sms.DATE + " = ?";
+        String[] args = new String[]{Long.toString(exactTimestampMs)};
+
+        try (Cursor cursor = context.getContentResolver().query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            projection,
+            selection,
+            args,
+            Telephony.Sms.DATE + " DESC"
+        )) {
+            if (cursor == null) {
+                return false;
+            }
+            int addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS);
+            int bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY);
+            int subIdx = cursor.getColumnIndex(Telephony.Sms.SUBSCRIPTION_ID);
+            if (addrIdx < 0 || bodyIdx < 0) {
+                return false;
+            }
+            while (cursor.moveToNext()) {
+                String rowAddr = cursor.getString(addrIdx);
+                String rowBody = cursor.getString(bodyIdx);
+                if (!safeBody.equals(rowBody) || !sendersMatch(safeSender, rowAddr)) {
+                    continue;
+                }
+                if (subId >= 0 && subIdx >= 0) {
+                    int rowSubId = cursor.getInt(subIdx);
+                    if (rowSubId >= 0 && rowSubId != subId) {
+                        continue;
+                    }
+                }
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     static synchronized void clearRecentWrites() {
         RECENT_WRITES.clear();
     }
@@ -130,7 +176,7 @@ public final class SmsInboxWriter {
         return PhoneNumberUtils.compare(left, right) || left.equalsIgnoreCase(right);
     }
 
-    private static String buildDedupKey(String sender, String body) {
+    private static String buildDedupKey(String sender, String body, int subId, long timestampMs) {
         String normalizedSender = sender.toUpperCase(Locale.US);
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -139,9 +185,9 @@ public final class SmsInboxWriter {
             for (int i = 0; i < Math.min(bytes.length, 8); i++) {
                 hex.append(String.format(Locale.US, "%02x", bytes[i]));
             }
-            return normalizedSender + "|" + hex;
+            return normalizedSender + "|" + subId + "|" + timestampMs + "|" + hex;
         } catch (NoSuchAlgorithmException e) {
-            return normalizedSender + "|" + body.hashCode();
+            return normalizedSender + "|" + subId + "|" + timestampMs + "|" + body.hashCode();
         }
     }
 }
