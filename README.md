@@ -230,13 +230,13 @@ hash=otp_template_12ab34cd | campaign=otp_template_12ab34cd_maruti_sim_unknown_k
 5279 is your OTP to submit your query
 ~~~
 
-CSV export header example:
+CSV export header example (metadata-only; raw message bodies are never exported):
 
 ~~~csv
 timestamp,sender,cluster,decision,reason,message_hash,campaign_id,escalation
 ~~~
 
-JSON export object example:
+JSON export object example (metadata-only):
 
 ~~~json
 {
@@ -247,8 +247,7 @@ JSON export object example:
 	"reason": "otp_non_primary_quarantine",
 	"message_hash": "otp_template_12ab34cd",
 	"campaign_id": "otp_template_12ab34cd_maruti_sim_unknown_krxg2",
-	"escalation": "ATTACK",
-	"body": "5279 is your OTP to submit your query"
+	"escalation": "ATTACK"
 }
 ~~~
 
@@ -276,27 +275,25 @@ Input -> Processing -> Output
 - User can review/export logs and restore quarantined messages.
 
 ## 10. 🔐 Limitations / Notes
-- Default SMS role is mandatory for reliable SMS interception and suppression.
-- MMS analysis is not implemented; MmsReceiver is currently a stub.
-- ComposeSmsActivity and HeadlessSmsSendService are minimal compatibility stubs.
-- Filtering is heuristic-based, so false positives/false negatives are still possible.
-- Room uses allowMainThreadQueries, which is simple for this project but not ideal for high-scale production workloads.
+- Full Protection (`ROLE_SMS`) is **SMS-only**: MMS downloading/filtering (`MmsReceiver` is a `ROLE_SMS` stub) and RCS chats are unsupported under the app's zero-`INTERNET`-permission privacy architecture.
+- Use **Companion Protection** mode if you want to keep your existing messaging app for MMS/RCS while receiving notification-level flood protection.
+- Filtering is deterministic/heuristic-based (`shield-core`); false positives/negatives remain possible outside tested synthetic scenarios.
+- All database and SMS operations run off the main thread (`AppExecutors`, `SmsDeliveryCoordinator`, Room v8 with AES-256-GCM Keystore quarantine encryption).
 - Gradle Wrapper (`./gradlew`) is configured for Gradle 8.7 with version-pinned dependencies in `gradle/libs.versions.toml`.
 
 ## 11. 🎯 Learning Outcomes
 This project demonstrates:
-- Android SMS role integration and broadcast handling
+- Android SMS & Call Screening role integration and broadcast handling
 - Threat scoring and escalation design for security filtering
 - Practical heuristic defense against sender-rotation OTP spam
-- Local persistence design with Room (entities, DAO, migration)
-- Forensic logging/export workflows (CSV/JSON)
+- Local persistence design with Room (entities, DAO, AES-GCM migration)
+- Privacy-preserving metadata-only forensic logging/export workflows (CSV/JSON)
 - Defensive UX patterns for trust controls and recovery (restore, whitelist, trusted sender)
 
 ## 12. 🚀 Future Improvements
-- Add real MMS parsing and filtering path
-- Move database operations off main thread (Repository + background executors)
-- Add automated tests for ShieldEngine decision rules
-- Add configurable policy profiles (strict, balanced, permissive)
+- Multi-device / multi-OEM field qualification across AOSP, Samsung, Oppo, and Vivo devices
+- Per-SIM outgoing `SmsManager.createForSubscriptionId` selection and carrier delivery callbacks in `SmsSender`
+- Configurable policy profiles (strict, balanced, permissive)
 
 ## 13. ⚠️ Disclaimer
 This project is for defensive and ethical use only.
