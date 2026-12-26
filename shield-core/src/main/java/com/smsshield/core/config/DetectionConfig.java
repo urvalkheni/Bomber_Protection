@@ -38,7 +38,10 @@ public final class DetectionConfig {
     public final int campaignLockMinEvents;
     public final double campaignLockEntropyRatio;
 
-    private DetectionConfig(String configVersion, boolean adaptiveEnabled) {
+    private DetectionConfig(String configVersion, boolean adaptiveEnabled,
+                            double nearTemplateJaccardThreshold,
+                            int clusterSuspicious60s, int clusterAttack120s, int clusterLockdown120s,
+                            int campaignLockMinEvents, double campaignLockEntropyRatio) {
         this.configVersion = configVersion;
         this.adaptiveEnabled = adaptiveEnabled;
         this.window60sMs = 60_000L;
@@ -47,15 +50,15 @@ public final class DetectionConfig {
         this.otpSelectionWindowMs = 120_000L;
         this.protectedLateOverrideWindowMs = 60_000L;
         this.recoveryWindowMs = 120_000L;
-        this.nearTemplateJaccardThreshold = 0.75d;
+        this.nearTemplateJaccardThreshold = nearTemplateJaccardThreshold;
 
         this.suspiciousLimit60s = 6;
         this.attackLimit120s = 10;
         this.lockdownLimit120s = 15;
 
-        this.clusterSuspicious60s = 4;
-        this.clusterAttack120s = 7;
-        this.clusterLockdown120s = 10;
+        this.clusterSuspicious60s = clusterSuspicious60s;
+        this.clusterAttack120s = clusterAttack120s;
+        this.clusterLockdown120s = clusterLockdown120s;
 
         this.suspiciousScore = 4;
         this.attackScore = 7;
@@ -67,15 +70,28 @@ public final class DetectionConfig {
         this.maxOtpOverrideAllowancesPerGroup = 1;
         this.highConfidencePriorityScore = 70;
 
-        this.campaignLockMinEvents = 7;
-        this.campaignLockEntropyRatio = 0.70d;
+        this.campaignLockMinEvents = campaignLockMinEvents;
+        this.campaignLockEntropyRatio = campaignLockEntropyRatio;
     }
 
     public static DetectionConfig defaults() {
-        return new DetectionConfig(DEFAULT_CONFIG_VERSION, true);
+        return new DetectionConfig(DEFAULT_CONFIG_VERSION, true, 0.75d, 4, 7, 10, 7, 0.70d);
     }
 
     public static DetectionConfig staticBaseline() {
-        return new DetectionConfig("v3-static-fallback", false);
+        return new DetectionConfig("v3-static-fallback", false, 0.75d, 4, 7, 10, 7, 0.70d);
+    }
+
+    public static DetectionConfig withoutCampaignLock() {
+        return new DetectionConfig("ablate-no-campaign-lock", true, 0.75d, 4, 7, 10, Integer.MAX_VALUE, 2.0d);
+    }
+
+    public static DetectionConfig withoutNearTemplate() {
+        return new DetectionConfig("ablate-no-near-template", true, 1.01d, 4, 7, 10, 7, 0.70d);
+    }
+
+    public static DetectionConfig withoutClusterThresholds() {
+        return new DetectionConfig("ablate-no-cluster-thresholds", true, 0.75d,
+            Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, 7, 0.70d);
     }
 }

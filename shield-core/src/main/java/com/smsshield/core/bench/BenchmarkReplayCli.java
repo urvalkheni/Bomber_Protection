@@ -32,8 +32,14 @@ public final class BenchmarkReplayCli {
             System.exit(2);
         }
         String tsvPath = args[0];
-        boolean adaptive = args.length < 2 || !"static".equalsIgnoreCase(args[1]);
-        DetectionConfig config = adaptive ? DetectionConfig.defaults() : DetectionConfig.staticBaseline();
+        String mode = args.length < 2 ? "adaptive" : args[1].toLowerCase();
+        DetectionConfig config = switch (mode) {
+            case "static" -> DetectionConfig.staticBaseline();
+            case "ablate_no_campaign_lock" -> DetectionConfig.withoutCampaignLock();
+            case "ablate_no_near_template" -> DetectionConfig.withoutNearTemplate();
+            case "ablate_no_cluster_thresholds" -> DetectionConfig.withoutClusterThresholds();
+            default -> DetectionConfig.defaults();
+        };
         CoreShieldEngine engine = new CoreShieldEngine(config);
         BenchTrustPort trustPort = new BenchTrustPort();
         BenchRepRepo repRepo = new BenchRepRepo();
