@@ -36,14 +36,14 @@ jobs:
       - name: Make Gradle Wrapper executable
         run: chmod +x gradlew
 
-      - name: Run shield-core JVM tests
-        run: ./gradlew :shield-core:test --no-daemon
+      - name: Run shield-core JVM tests and coverage
+        run: ./gradlew :shield-core:test :shield-core:jacocoTestReport --no-daemon
 
-      - name: Run unit tests, coverage, and lint
-        run: ./gradlew testDebugUnitTest jacocoTestReport lintDebug --no-daemon
+      - name: Run Android unit tests, coverage, and lint
+        run: ./gradlew :app:testDebugUnitTest :app:jacocoTestReport :app:lintDebug --no-daemon
 
-      - name: Build Debug and Release APKs
-        run: ./gradlew assembleDebug assembleRelease --no-daemon
+      - name: Build Debug, AndroidTest, and Release APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --no-daemon
 
       - name: Verify zero network permissions in built APKs
         run: |
@@ -57,4 +57,13 @@ jobs:
         with:
           name: sms-shield-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload JaCoCo Coverage Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-reports
+          path: |
+            shield-core/build/reports/jacoco/test/
+            app/build/reports/jacoco/jacocoTestReport/
           if-no-files-found: error
