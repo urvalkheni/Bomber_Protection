@@ -17,40 +17,70 @@ public class SmsReceiver extends BroadcastReceiver {
     private static final ThreadPoolExecutor SMS_EXECUTOR = AppExecutors.createBoundedSmsExecutor(
         (runnable, executor) -> {
             if (runnable instanceof SmsTask) {
-                SmsTask task = (SmsTask) runnable;
+                handleOverflow((SmsTask) runnable);
+            }
+        }
+    );
+
+    static void handleOverflow(SmsTask task) {
+        try {
+            AppExecutors.io().execute(() -> {
                 try {
                     SmsDeliveryCoordinator.deliverFailOpen(
                         task.appContext,
                         task.sender,
                         task.body,
+                        task.simContext,
                         task.receivedAtMs,
                         task.subId,
-                        "receiver_queue_overflow_fail_open"
+                        "receiver_queue_overflow_fail_open",
+                        task.smsTimestampMs
                     );
                 } finally {
                     task.finishPending();
                 }
+            });
+        } catch (RuntimeException rejected) {
+            // Fallback without touching Room on the caller (main) thread.
+            try {
+                long writeTimestampMs = task.smsTimestampMs > 0L ? task.smsTimestampMs : task.receivedAtMs;
+                SmsInboxWriter.WriteResult result = SmsInboxWriter.write(
+                    task.appContext,
+                    task.sender,
+                    task.body,
+                    writeTimestampMs,
+                    task.subId
+                );
+                if (result == SmsInboxWriter.WriteResult.INSERTED) {
+                    IncomingSmsNotifier.notifyIncomingSms(task.appContext, task.sender, task.body);
+                } else if (result == SmsInboxWriter.WriteResult.FAILED) {
+                    IncomingSmsNotifier.notifyDeliveryUnavailable(task.appContext);
+                }
+            } finally {
+                task.finishPending();
             }
         }
-    );
+    }
 
-    private static final class SmsTask implements Runnable {
+    static final class SmsTask implements Runnable {
         final Context appContext;
         final String sender;
         final String body;
         final String simContext;
         final int subId;
         final long receivedAtMs;
+        final long smsTimestampMs;
         final PendingResult pendingResult;
 
         SmsTask(Context appContext, String sender, String body, String simContext,
-                int subId, long receivedAtMs, PendingResult pendingResult) {
+                int subId, long receivedAtMs, long smsTimestampMs, PendingResult pendingResult) {
             this.appContext = appContext;
             this.sender = sender;
             this.body = body;
             this.simContext = simContext;
             this.subId = subId;
             this.receivedAtMs = receivedAtMs;
+            this.smsTimestampMs = smsTimestampMs;
             this.pendingResult = pendingResult;
         }
 
@@ -63,7 +93,8 @@ public class SmsReceiver extends BroadcastReceiver {
                     body,
                     simContext,
                     subId,
-                    receivedAtMs
+                    receivedAtMs,
+                    smsTimestampMs
                 );
             } finally {
                 finishPending();
@@ -102,6 +133,7 @@ public class SmsReceiver extends BroadcastReceiver {
         int subId = deriveSubId(intent);
         String simContext = deriveSimContext(intent, subId);
         long receivedAtMs = System.currentTimeMillis();
+        long smsTimestampMs = messages[0] != null ? messages[0].getTimestampMillis() : 0L;
 
         Context appContext = context.getApplicationContext();
         PendingResult pendingResult = goAsync();
@@ -112,6 +144,7 @@ public class SmsReceiver extends BroadcastReceiver {
             simContext,
             subId,
             receivedAtMs,
+            smsTimestampMs,
             pendingResult
         ));
     }

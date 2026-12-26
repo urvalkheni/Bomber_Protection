@@ -19,19 +19,28 @@ public final class SmsDeliveryCoordinator {
 
     public static synchronized void handleIncomingSms(Context context, String sender, String body,
                                          String simContext, int subId, long receivedAtMs) {
-        long journalId = recordPending(context, sender, body, simContext, subId, receivedAtMs);
+        handleIncomingSms(context, sender, body, simContext, subId, receivedAtMs, receivedAtMs);
+    }
+
+    public static synchronized void handleIncomingSms(Context context, String sender, String body,
+                                         String simContext, int subId, long receivedAtMs,
+                                         long smsTimestampMs) {
+        long inboxTimestampMs = smsTimestampMs > 0L ? smsTimestampMs : receivedAtMs;
+        long journalId = recordPending(context, sender, body, simContext, subId, inboxTimestampMs);
 
         ShieldEngine.Decision decision;
         try {
             decision = ShieldEngine.evaluate(context, sender, body, simContext, receivedAtMs);
         } catch (Throwable t) {
-            deliverFailOpen(context, sender, body, receivedAtMs, subId, "engine_error_fail_open", journalId);
+            deliverFailOpen(context, sender, body, simContext, receivedAtMs, subId,
+                "engine_error_fail_open", inboxTimestampMs, journalId);
             return;
         }
 
         if (decision.shouldSuppressDelivery()) {
             if (!persistSuppressed(context, sender, body, decision, journalId, receivedAtMs)) {
-                deliverFailOpen(context, sender, body, receivedAtMs, subId, "quarantine_storage_unavailable", journalId);
+                deliverFailOpen(context, sender, body, simContext, receivedAtMs, subId,
+                    "quarantine_storage_unavailable", inboxTimestampMs, journalId);
                 return;
             }
             SuppressedNotificationRegistry.recordSuppressed(sender, body, receivedAtMs);
@@ -42,7 +51,7 @@ public final class SmsDeliveryCoordinator {
             return;
         }
 
-        SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, receivedAtMs, subId);
+        SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, inboxTimestampMs, subId);
         if (result != SmsInboxWriter.WriteResult.FAILED) {
             updateJournalStatus(context, journalId, "DELIVERED", System.currentTimeMillis());
         }
@@ -82,13 +91,21 @@ public final class SmsDeliveryCoordinator {
 
     public static synchronized void deliverFailOpen(Context context, String sender, String body,
                                        long receivedAtMs, int subId, String reason) {
-        long journalId = recordPending(context, sender, body, "sim_unknown", subId, receivedAtMs);
-        deliverFailOpen(context, sender, body, receivedAtMs, subId, reason, journalId);
+        deliverFailOpen(context, sender, body, "sim_unknown", receivedAtMs, subId, reason, receivedAtMs);
+    }
+
+    public static synchronized void deliverFailOpen(Context context, String sender, String body,
+                                       String simContext, long receivedAtMs, int subId,
+                                       String reason, long smsTimestampMs) {
+        long inboxTimestampMs = smsTimestampMs > 0L ? smsTimestampMs : receivedAtMs;
+        long journalId = recordPending(context, sender, body, simContext, subId, inboxTimestampMs);
+        deliverFailOpen(context, sender, body, simContext, receivedAtMs, subId, reason, inboxTimestampMs, journalId);
     }
 
     private static void deliverFailOpen(Context context, String sender, String body,
-                                        long receivedAtMs, int subId, String reason, long journalId) {
-        SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, receivedAtMs, subId);
+                                        String simContext, long receivedAtMs, int subId,
+                                        String reason, long inboxTimestampMs, long journalId) {
+        SmsInboxWriter.WriteResult result = SmsInboxWriter.write(context, sender, body, inboxTimestampMs, subId);
         if (result != SmsInboxWriter.WriteResult.FAILED) {
             updateJournalStatus(context, journalId, "FAILED_OPEN", System.currentTimeMillis());
         }
