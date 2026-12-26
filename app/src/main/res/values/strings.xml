@@ -26,8 +26,6 @@
     <string name="no_logs">No logs yet.</string>
     <string name="export_csv">Export CSV</string>
     <string name="export_json">Export JSON</string>
-    <string name="export_ok">Exported to: %1$s</string>
-    <string name="export_fail">Export failed: %1$s</string>
     <string name="restore_only_quarantined">Only filtered messages can be restored.</string>
     <string name="restore_ok">Message restored to inbox.</string>
     <string name="restore_fail">Restore failed.</string>
