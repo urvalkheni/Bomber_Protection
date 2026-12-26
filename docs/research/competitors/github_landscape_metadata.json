@@ -1,0 +1,167 @@
+{
+  "SpamBlocker": {
+    "slug": "aj3423/SpamBlocker",
+    "exists": true,
+    "html_url": "https://github.com/aj3423/SpamBlocker",
+    "description": "Android Call/SMS blocker.",
+    "language": "Kotlin",
+    "stars": 2068,
+    "forks": 118,
+    "license": "MIT",
+    "default_branch": "master",
+    "created_at": "2024-04-09T01:36:48Z",
+    "updated_at": "2026-12-23T08:52:43Z",
+    "latest_release_tag": "v5.21",
+    "apk_assets": [
+      {
+        "name": "app-release.apk",
+        "size": 8478093,
+        "download_url": "https://github.com/aj3423/SpamBlocker/releases/download/v5.21/app-release.apk"
+      },
+      {
+        "name": "app-release.without-internet-permission.apk",
+        "size": 8478077,
+        "download_url": "https://github.com/aj3423/SpamBlocker/releases/download/v5.21/app-release.without-internet-permission.apk"
+      }
+    ],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/SpamBlocker",
+    "local_apk_path": "/tmp/hunt_artifacts/apks/SpamBlocker.apk"
+  },
+  "anti-sms-bomb": {
+    "slug": "Maadhav/anti-sms-bomb",
+    "exists": true,
+    "html_url": "https://github.com/Maadhav/anti-sms-bomb",
+    "description": "Android app that silences OTP floods (SMS bombing) and clears their alerts. No internet permission, no libraries, about 440 KB.",
+    "language": "Java",
+    "stars": 0,
+    "forks": 0,
+    "license": "GPL-3.0",
+    "default_branch": "main",
+    "created_at": "2026-12-14T03:32:51Z",
+    "updated_at": "2026-12-14T03:38:13Z",
+    "latest_release_tag": "v1.0.0",
+    "apk_assets": [
+      {
+        "name": "anti-sms-bomb-1.0.0-full.apk",
+        "size": 452124,
+        "download_url": "https://github.com/Maadhav/anti-sms-bomb/releases/download/v1.0.0/anti-sms-bomb-1.0.0-full.apk"
+      }
+    ],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/anti-sms-bomb",
+    "local_apk_path": "/tmp/hunt_artifacts/apks/anti-sms-bomb.apk"
+  },
+  "SMS-Bomb-Shield": {
+    "slug": "vishpillai/SMS-Bomb-Shield",
+    "exists": true,
+    "html_url": "https://github.com/vishpillai/SMS-Bomb-Shield",
+    "description": "Android app that detects and silences call/SMS bombing, logs evidence and helps you report it. On-device, no internet.",
+    "language": "Kotlin",
+    "stars": 0,
+    "forks": 1,
+    "license": "Apache-2.0",
+    "default_branch": "main",
+    "created_at": "2026-12-01T08:40:02Z",
+    "updated_at": "2026-12-01T08:54:49Z",
+    "latest_release_tag": "v0.1.5",
+    "apk_assets": [
+      {
+        "name": "SMS-Bomb-Shield.apk",
+        "size": 16998191,
+        "download_url": "https://github.com/vishpillai/SMS-Bomb-Shield/releases/download/v0.1.5/SMS-Bomb-Shield.apk"
+      }
+    ],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/SMS-Bomb-Shield",
+    "local_apk_path": "/tmp/hunt_artifacts/apks/SMS-Bomb-Shield.apk"
+  },
+  "RemoveSpammers": {
+    "slug": "hdg-agent/RemoveSpammers",
+    "exists": true,
+    "html_url": "https://github.com/hdg-agent/RemoveSpammers",
+    "description": "Android Call/SMS blocker.",
+    "language": "Kotlin",
+    "stars": 0,
+    "forks": 0,
+    "license": "MIT",
+    "default_branch": "master",
+    "created_at": "2026-12-10T15:30:55Z",
+    "updated_at": "2026-12-21T17:53:08Z",
+    "latest_release_tag": "v0.1.0",
+    "apk_assets": [
+      {
+        "name": "RemoveSpammers-v0.1.0-fdroid-release.apk",
+        "size": 9858145,
+        "download_url": "https://github.com/hdg-agent/RemoveSpammers/releases/download/v0.1.0/RemoveSpammers-v0.1.0-fdroid-release.apk"
+      }
+    ],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/RemoveSpammers",
+    "local_apk_path": "/tmp/hunt_artifacts/apks/RemoveSpammers.apk"
+  },
+  "SpamBlocker-Extended": {
+    "slug": "KerballOne/SpamBlocker-Extended",
+    "exists": true,
+    "html_url": "https://github.com/KerballOne/SpamBlocker-Extended",
+    "description": "Android Call/SMS/Notification blocker",
+    "language": "Kotlin",
+    "stars": 59,
+    "forks": 2,
+    "license": "MIT",
+    "default_branch": "master",
+    "created_at": "2026-07-05T16:02:13Z",
+    "updated_at": "2026-12-22T15:22:14Z",
+    "latest_release_tag": "v6.2.4",
+    "apk_assets": [
+      {
+        "name": "SpamBlocker-Extended-6.2.4-no-internet.apk",
+        "size": 8657822,
+        "download_url": "https://github.com/KerballOne/SpamBlocker-Extended/releases/download/v6.2.4/SpamBlocker-Extended-6.2.4-no-internet.apk"
+      },
+      {
+        "name": "SpamBlocker-Extended-6.2.4.apk",
+        "size": 8657858,
+        "download_url": "https://github.com/KerballOne/SpamBlocker-Extended/releases/download/v6.2.4/SpamBlocker-Extended-6.2.4.apk"
+      }
+    ],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/SpamBlocker-Extended",
+    "local_apk_path": "/tmp/hunt_artifacts/apks/SpamBlocker-Extended.apk"
+  },
+  "OpenShield": {
+    "slug": "rasne-dev/OpenShield",
+    "exists": true,
+    "html_url": "https://github.com/rasne-dev/OpenShield",
+    "description": "Privacy-first, SMS spam blocker for Android",
+    "language": "Kotlin",
+    "stars": 0,
+    "forks": 0,
+    "license": "GPL-3.0",
+    "default_branch": "main",
+    "created_at": "2026-03-03T20:06:17Z",
+    "updated_at": "2026-10-06T05:01:20Z",
+    "latest_release_tag": "v1.4.3",
+    "apk_assets": [
+      {
+        "name": "OpenShield-v1.4.3.apk",
+        "size": 12166326,
+        "download_url": "https://github.com/rasne-dev/OpenShield/releases/download/v1.4.3/OpenShield-v1.4.3.apk"
+      }
+    ],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/OpenShield",
+    "local_apk_path": "/tmp/hunt_artifacts/apks/OpenShield.apk"
+  },
+  "AntiBomber": {
+    "slug": "KrametDD/antibomber",
+    "exists": true,
+    "html_url": "https://github.com/KrametDD/antibomber",
+    "description": "Android-\u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0434\u043b\u044f \u0437\u0430\u0449\u0438\u0442\u044b \u043e\u0442 \u0421\u041c\u0421-\u0431\u043e\u043c\u0431\u0435\u0440\u043e\u0432 \u0438 \u0441\u043f\u0430\u043c-\u0440\u0430\u0441\u0441\u044b\u043b\u043e\u043a (Notification Filter v1.2 + SMS/MMS Client v2.7)",
+    "language": "Kotlin",
+    "stars": 1,
+    "forks": 0,
+    "license": "GPL-3.0",
+    "default_branch": "main",
+    "created_at": "2026-12-02T17:01:04Z",
+    "updated_at": "2026-12-02T18:07:12Z",
+    "latest_release_tag": null,
+    "apk_assets": [],
+    "local_repo_path": "/tmp/hunt_artifacts/repos/AntiBomber",
+    "local_apk_path": null
+  }
+}

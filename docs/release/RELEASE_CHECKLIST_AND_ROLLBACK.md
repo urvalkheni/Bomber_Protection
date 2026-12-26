@@ -1,7 +1,7 @@
 # Release Checklist & Rollback Procedure (`v3.0.0`)
 
 ## 1. Pre-Release Checklist
-- [x] All 18 baseline audit findings (`F-001`–`F-018`) resolved (`Final_Audit/FINAL_FINDINGS_REGISTER.json`).
+- [x] All 18 baseline audit findings (`F-001`–`F-018`) resolved (`docs/archive/engineering/final-audit/FINAL_FINDINGS_REGISTER.json`).
 - [x] `./gradlew :shield-core:test --no-daemon` passes (`36/36`).
 - [x] `python3 tools/dataset_processing/validate_and_anonymize.py` & `evaluate_benchmarks.py` pass (`0.00%` FPR).
 - [x] Zero `INTERNET` / network permissions in `AndroidManifest.xml` and no committed `.jks`/`.keystore` files.

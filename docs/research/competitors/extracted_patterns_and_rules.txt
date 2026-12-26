@@ -1,0 +1,56 @@
+# Extracted Patterns, Regexes, Thresholds & CI Rules from Hunt
+
+## 1. Indian DLT Sender Normalization
+- anti-sms-bomb (`Sender.java`):
+  - Strips 2-letter operator/circle prefix (`^[A-Z]{2}-`) and trailing DLT category suffix (`-[STPG]$`), e.g. `JD-SWIGGY-S` -> `SWIGGY`.
+- SMS-Bomb-Shield (`KnownBanks.kt`):
+  - DLT header regex: `^(?:[A-Z]{2}-)?([A-Z0-9]{3,11})(?:-[A-Z])?$`
+  - 22 bank stems: HDFC, ICICI, SBI, AXIS, KOTAK, CANBK, IDFC, YESB, INDUS, PAYTMB, AIRTLB, JIOBNK, FEDBK, BANDHN, KARB, IOB, UCO, CENTBK, BOI, UNIONB, SIB, CUB
+  - 20 exact bank IDs: PNBSMS, BOBSMS, RBLBNK, DBSBNK, HSBCIN, CITIBK, SCBANK, AUBANK, EQUITAS, UJJIVN, FINOBK, NSDLBK, IPPB, KVBANK, TMBANK, DCBBNK, CSBBNK, JKBANK, BOMBNK, MAHABK
+
+## 2. Fraud-Smokescreen Detection Regexes (SMS-Bomb-Shield: `SensitiveSmsClassifier.kt`)
+- Strong terms: `net banking`, `mpin`, `cvv`, `sim swap`, `upi pin`, `collect request`, `card ending`
+- Money moved: `(debited|credited|withdrawn|transferred)`
+- Account reference: `(a/c|xx\d{3,4}|upi)`
+- Trigger rule: Alert user immediately if sensitive message arrives while Bomb Mode / ATTACK / LOCKDOWN is active.
+
+## 3. Text Normalization Before OTP/Template Hashing (anti-sms-bomb: `OtpClassifier.java`)
+- NFKC normalize: `Normalizer.normalize(text, Normalizer.Form.NFKC)`
+- Strip zero-width / directional chars: `[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]`
+- Fold non-ASCII digits (e.g. Arabic/Devanagari numerals) to ASCII `0-9` via `Character.digit(ch, 10)`
+- Truncate classification window to `MAX_CHARS = 700`
+
+## 4. Sensitivity & Android 15+ Redacted Notification Thresholds (anti-sms-bomb: `Settings.java`)
+- Normal confirmed OTP rules (`QUIET_MS = 5 min`):
+  - EARLY:    3 OTPs / 3 senders / 5 any-msgs / 5 min
+  - BALANCED: 5 OTPs / 4 senders / 8 any-msgs / 2 min
+  - HEAVY:    8 OTPs / 6 senders / 12 any-msgs / 1 min
+- Android 15+ Redacted Notification (`android:string/redacted_notification_message`) blind rules:
+  - EARLY:    5 msgs / 4 senders / 5 min (anyCount = 100000)
+  - BALANCED: 8 msgs / 6 senders / 2 min (anyCount = 100000)
+  - HEAVY:    12 msgs / 8 senders / 1 min (anyCount = 100000)
+- Post-flood auto-escalation: drop to EARLY for `24 hours` after flood ends.
+- Notification cancel delay: `CLEAR_DELAY_MS = 6000 ms` (avoids Android `<5s` `RAPID_CLEAR_NOTIFICATIONS_BY_LISTENER` throttle).
+
+## 5. Lockscreen Protection & Rolling Cooldown (SpamBlocker: `Checker.SmsBomb`)
+- `Util.isDeviceLocked(ctx)` -> block even 1st matching OTP/bomb SMS while screen is locked.
+- `sms_bomb_interval = 30s` rolling cooldown updated on every match.
+
+## 6. CSV Formula-Injection Neutralization (SMS-Bomb-Shield: `EvidenceExporter.kt`)
+- Prefix cell with `'` if it starts with `=`, `@`, `\t`, `\r`, or starts with `+`/`-` NOT followed by a digit (preserving `+91...` phone numbers).
+
+## 7. Indian Reporting Shortcuts (SMS-Bomb-Shield: `ShieldApp.kt`)
+- TRAI DND / Spam SMS: `smsto:1909` -> `"Spam <topSender> SMS/call flood harassment"`
+- Cybercrime Helpline: `tel:1930`
+- Chakshu Portal: `https://sancharsaathi.gov.in`
+- National Cyber Crime Portal: `https://cybercrime.gov.in`
+
+## 8. Zero-Network Manifest & CI Gate (RemoveSpammers)
+- Strip in `AndroidManifest.xml` with `tools:node="remove"`:
+  - `android.permission.INTERNET`
+  - `android.permission.ACCESS_NETWORK_STATE`
+  - `android.permission.ACCESS_WIFI_STATE`
+  - `android.permission.CHANGE_NETWORK_STATE`
+  - `android.permission.CHANGE_WIFI_STATE`
+  - `android.permission.NEARBY_WIFI_DEVICES`
+- Verify built APK via `aapt2 dump permissions` in CI.

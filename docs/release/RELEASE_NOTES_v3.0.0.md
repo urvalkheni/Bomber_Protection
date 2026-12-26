@@ -15,7 +15,7 @@
 - **Distribution Note:** Because Google Play restricts `RECEIVE_SMS` to full messaging apps and Play approval is never guaranteed, v3.0.0 prioritizes reproducible GitHub Releases / F-Droid-compatible offline builds.
 
 ## Research & Competitor Acknowledgments
-This release was informed by open-source security research in `Hunt/` (architectural insights only; zero GPL-3.0 code copied):
+This release was informed by open-source security research in `docs/research/competitors/` (architectural insights only; zero GPL-3.0 code copied):
 - `aj3423/SpamBlocker` (MIT) & `hdg-agent/RemoveSpammers` (MIT) — lockscreen signal inspiration & zero-network CI `aapt2` verification gate.
 - `vishpillai/SMS-Bomb-Shield` (Apache-2.0) — fraud-smokescreen alert concept, `CallScreeningService`, CSV formula neutralization, and 1909/1930 reporting shortcuts.
 - `Maadhav/anti-sms-bomb` (GPL-3.0) — Unicode/DLT normalization and Android 15+ redacted-notification fallback concepts.

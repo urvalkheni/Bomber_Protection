@@ -2,7 +2,7 @@
 
 ## 1. Evidence Boundaries
 - **Source-level inspection:** All 7 competitor repositories cloned into `/tmp/hunt_artifacts/repos/` (`SpamBlocker`, `SpamBlocker-Extended`, `RemoveSpammers`, `anti-sms-bomb`, `SMS-Bomb-Shield`, `AntiBomber`, `OpenShield`).
-- **Shipped APK signature inspection:** 6 release APKs verified with REA `inspect_apk_signature` (see `Hunt/README.md`). Signature self-consistency does not prove source-to-APK correspondence.
+- **Shipped APK signature inspection:** 6 release APKs verified with REA `inspect_apk_signature` (see `docs/research/competitors/README.md`). Signature self-consistency does not prove source-to-APK correspondence.
 - **Quantitative comparison:** `Bomber_Protection` measured via pure-JVM `BenchmarkReplayCli` on 6 synthetic scenarios (`145` events); `anti-sms-bomb` (`BALANCED`) and `SMS-Bomb-Shield` (`FloodDetector`) evaluated via **algorithmic models derived from source inspection** (`benchmarks/runners/competitor_eval.py`), not live Android APK execution. `OpenShield` (passive `SMS_RECEIVED` observer) and `AntiBomber` (static allowlist/blocklist) are not directly comparable on burst-rate scenarios due to architectural differences.
 
 ## 2. Quantitative Comparison (`benchmarks/scenarios/*.tsv`, 145 Events)
@@ -15,7 +15,7 @@
 
 ## 3. Gap Closure Status (Phases 01–15)
 
-| Gap from `Hunt/` | Origin | Status in `Bomber_Protection` |
+| Gap from `docs/research/competitors/` | Origin | Status in `Bomber_Protection` |
 | :--- | :--- | :--- |
 | Fraud-smokescreen alert | `SMS-Bomb-Shield` (Apache-2.0) | **Closed** (Phase 08: `CriticalMessageDetector` + `FraudAlertNotifier`) |
 | Call-bombing screening | `SMS-Bomb-Shield` / `SpamBlocker` | **Closed** (Phase 09: `ShieldCallScreeningService` + `CallScreeningPolicy`) |
