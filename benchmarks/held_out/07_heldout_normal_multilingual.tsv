@@ -1,0 +1,9 @@
+timestamp_ms	sender	sim_context	body	expected_label
+1701000000000	+15550201111	slot_0	Buenos dias, nos vemos a las 5pm?	ALLOW
+1701000045000	+15550202222	slot_1	Kal subah 9 baje milte hain office ke bahar	ALLOW
+1701000120000	VM-DELIVR-T	slot_0	Your parcel #88412 is out for delivery today.	ALLOW
+1701000240000	+15550203333	slot_1	कृपया मीटिंग के दस्तावेज़ भेजें।	ALLOW
+1701000360000	AD-METRO-S	slot_0	Metro pass #4419 recharged successfully for Rs 300.	ALLOW
+1701000480000	+15550204444	slot_0	Got the groceries, heading home now.	ALLOW
+1701000600000	+15550205555	slot_1	Happy birthday! Wishing you a great year ahead.	ALLOW
+1701000720000	AX-AIRLN-T	slot_0	Flight AI-402 boarding gate changed to B14.	ALLOW
