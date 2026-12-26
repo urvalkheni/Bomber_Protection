@@ -1,23 +1,47 @@
+# Gradle and Android generated artifacts
 *.iml
 .gradle/
+.kotlin/
 /local.properties
 /.idea/
+.vscode/
 .DS_Store
 build/
+**/build/
 bin/
+**/bin/
 /app/build/
 /captures/
 .externalNativeBuild/
 .cxx/
 
-# Build & temporary logs
+# Build & temporary logs and crash dumps
 build_log.txt
 *.log
+*.hprof
+hs_err_pid*
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
+*.swp
+
+# Python generated artifacts
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
 
 # Compiled packages
 *.apk
 *.aab
 *.ap_
+
+# Release-generated reproducible checksums and dependency dumps
+/SHA256SUMS.txt
+/sbom-dependencies.txt
 
 # Keystores, signing secrets, and environment files
 *.jks
@@ -30,6 +54,8 @@ signing.properties
 # Sensitive datasets and exported forensic dumps
 *.csv
 *.tsv
+!benchmarks/scenarios/*.tsv
+!benchmarks/held_out/*.tsv
 *.db
 *.db-wal
 *.db-shm
