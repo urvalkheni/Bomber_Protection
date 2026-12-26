@@ -1,0 +1,356 @@
+{
+  "tuning": {
+    "adaptive": {
+      "mode": "adaptive",
+      "events": 145,
+      "tp": 77,
+      "fp": 0,
+      "tn": 54,
+      "fn": 14,
+      "fn_warmup_primary": 14,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.9525,
+        1.0
+      ],
+      "recall": 0.8462,
+      "recall_ci95": [
+        0.7582,
+        0.9061
+      ],
+      "f1": 0.9167,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.0664
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 4,
+      "campaigns_total": 4,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 3739.8,
+      "p50_ms": 0.551,
+      "p95_ms": 1.8103,
+      "p99_ms": 39.86
+    },
+    "static": {
+      "mode": "static",
+      "events": 145,
+      "tp": 77,
+      "fp": 0,
+      "tn": 54,
+      "fn": 14,
+      "fn_warmup_primary": 14,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.9525,
+        1.0
+      ],
+      "recall": 0.8462,
+      "recall_ci95": [
+        0.7582,
+        0.9061
+      ],
+      "f1": 0.9167,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.0664
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 4,
+      "campaigns_total": 4,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 3739.8,
+      "p50_ms": 0.5598,
+      "p95_ms": 2.0869,
+      "p99_ms": 39.542
+    },
+    "ablate_no_campaign_lock": {
+      "mode": "ablate_no_campaign_lock",
+      "events": 145,
+      "tp": 77,
+      "fp": 0,
+      "tn": 54,
+      "fn": 14,
+      "fn_warmup_primary": 14,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.9525,
+        1.0
+      ],
+      "recall": 0.8462,
+      "recall_ci95": [
+        0.7582,
+        0.9061
+      ],
+      "f1": 0.9167,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.0664
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 4,
+      "campaigns_total": 4,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 3739.8,
+      "p50_ms": 0.5776,
+      "p95_ms": 1.6765,
+      "p99_ms": 42.9007
+    },
+    "ablate_no_near_template": {
+      "mode": "ablate_no_near_template",
+      "events": 145,
+      "tp": 73,
+      "fp": 0,
+      "tn": 54,
+      "fn": 18,
+      "fn_warmup_primary": 18,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.95,
+        1.0
+      ],
+      "recall": 0.8022,
+      "recall_ci95": [
+        0.7089,
+        0.8711
+      ],
+      "f1": 0.8902,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.0664
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 4,
+      "campaigns_total": 4,
+      "mean_warmup_events": 4.5,
+      "mean_warmup_ms": 4802.5,
+      "p50_ms": 0.5776,
+      "p95_ms": 1.9061,
+      "p99_ms": 42.7922
+    },
+    "ablate_no_cluster_thresholds": {
+      "mode": "ablate_no_cluster_thresholds",
+      "events": 145,
+      "tp": 75,
+      "fp": 0,
+      "tn": 54,
+      "fn": 16,
+      "fn_warmup_primary": 16,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.9513,
+        1.0
+      ],
+      "recall": 0.8242,
+      "recall_ci95": [
+        0.7333,
+        0.8888
+      ],
+      "f1": 0.9036,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.0664
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 4,
+      "campaigns_total": 4,
+      "mean_warmup_events": 4,
+      "mean_warmup_ms": 4114.8,
+      "p50_ms": 0.5954,
+      "p95_ms": 1.7521,
+      "p99_ms": 42.07
+    }
+  },
+  "held_out": {
+    "adaptive": {
+      "mode": "adaptive",
+      "events": 45,
+      "tp": 20,
+      "fp": 0,
+      "tn": 18,
+      "fn": 7,
+      "fn_warmup_primary": 7,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.8389,
+        1.0
+      ],
+      "recall": 0.7407,
+      "recall_ci95": [
+        0.5532,
+        0.8683
+      ],
+      "f1": 0.8511,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.1759
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 2,
+      "campaigns_total": 2,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 6200,
+      "p50_ms": 0.9452,
+      "p95_ms": 39.2119,
+      "p99_ms": 40.9099
+    },
+    "static": {
+      "mode": "static",
+      "events": 45,
+      "tp": 20,
+      "fp": 0,
+      "tn": 18,
+      "fn": 7,
+      "fn_warmup_primary": 7,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.8389,
+        1.0
+      ],
+      "recall": 0.7407,
+      "recall_ci95": [
+        0.5532,
+        0.8683
+      ],
+      "f1": 0.8511,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.1759
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 2,
+      "campaigns_total": 2,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 6200,
+      "p50_ms": 0.969,
+      "p95_ms": 38.6182,
+      "p99_ms": 42.6526
+    },
+    "ablate_no_campaign_lock": {
+      "mode": "ablate_no_campaign_lock",
+      "events": 45,
+      "tp": 20,
+      "fp": 0,
+      "tn": 18,
+      "fn": 7,
+      "fn_warmup_primary": 7,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.8389,
+        1.0
+      ],
+      "recall": 0.7407,
+      "recall_ci95": [
+        0.5532,
+        0.8683
+      ],
+      "f1": 0.8511,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.1759
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 2,
+      "campaigns_total": 2,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 6200,
+      "p50_ms": 0.935,
+      "p95_ms": 39.2813,
+      "p99_ms": 40.3947
+    },
+    "ablate_no_near_template": {
+      "mode": "ablate_no_near_template",
+      "events": 45,
+      "tp": 18,
+      "fp": 0,
+      "tn": 18,
+      "fn": 9,
+      "fn_warmup_primary": 9,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.8241,
+        1.0
+      ],
+      "recall": 0.6667,
+      "recall_ci95": [
+        0.4782,
+        0.8136
+      ],
+      "f1": 0.8,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.1759
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 2,
+      "campaigns_total": 2,
+      "mean_warmup_events": 4.5,
+      "mean_warmup_ms": 7850,
+      "p50_ms": 0.9404,
+      "p95_ms": 40.5963,
+      "p99_ms": 43.2165
+    },
+    "ablate_no_cluster_thresholds": {
+      "mode": "ablate_no_cluster_thresholds",
+      "events": 45,
+      "tp": 20,
+      "fp": 0,
+      "tn": 18,
+      "fn": 7,
+      "fn_warmup_primary": 7,
+      "fn_established_missed": 0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.8389,
+        1.0
+      ],
+      "recall": 0.7407,
+      "recall_ci95": [
+        0.5532,
+        0.8683
+      ],
+      "f1": 0.8511,
+      "fpr": 0.0,
+      "fpr_ci95": [
+        0.0,
+        0.1759
+      ],
+      "critical_preserved": 2,
+      "critical_total": 2,
+      "campaigns_detected": 2,
+      "campaigns_total": 2,
+      "mean_warmup_events": 3.5,
+      "mean_warmup_ms": 6200,
+      "p50_ms": 1.1667,
+      "p95_ms": 43.0752,
+      "p99_ms": 45.1838
+    }
+  }
+}

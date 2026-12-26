@@ -12,10 +12,10 @@
     "critical_preserved": 2,
     "critical_total": 2,
     "latency_ms": {
-      "p50": 0.5419,
-      "p95": 1.8672,
-      "p99": 36.5079,
-      "mean": 2.0547
+      "p50": 0.5369,
+      "p95": 1.764,
+      "p99": 40.8335,
+      "mean": 2.4476
     },
     "scenarios": {
       "01_normal_daily.tsv": {
@@ -81,10 +81,10 @@
     "critical_preserved": 2,
     "critical_total": 2,
     "latency_ms": {
-      "p50": 0.5808,
-      "p95": 1.7479,
-      "p99": 37.1352,
-      "mean": 2.0991
+      "p50": 0.5422,
+      "p95": 1.8143,
+      "p99": 38.731,
+      "mean": 2.1559
     },
     "scenarios": {
       "01_normal_daily.tsv": {
