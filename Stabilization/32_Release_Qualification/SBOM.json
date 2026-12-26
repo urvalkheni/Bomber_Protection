@@ -1,0 +1,26 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "com.smsshield.bomberprotection",
+      "version": "3.0.0-stabilization"
+    }
+  },
+  "components": [
+    {"type": "library", "name": "shield-core", "version": "local-java17", "scope": "required"},
+    {"type": "library", "group": "androidx.appcompat", "name": "appcompat", "version": "1.7.0", "scope": "required"},
+    {"type": "library", "group": "com.google.android.material", "name": "material", "version": "1.12.0", "scope": "required"},
+    {"type": "library", "group": "androidx.constraintlayout", "name": "constraintlayout", "version": "2.1.4", "scope": "required"},
+    {"type": "library", "group": "androidx.room", "name": "room-runtime", "version": "2.6.1", "scope": "required"},
+    {"type": "library", "group": "androidx.room", "name": "room-compiler", "version": "2.6.1", "scope": "optional"},
+    {"type": "library", "group": "androidx.room", "name": "room-testing", "version": "2.6.1", "scope": "test"},
+    {"type": "library", "group": "junit", "name": "junit", "version": "4.13.2", "scope": "test"},
+    {"type": "library", "group": "org.robolectric", "name": "robolectric", "version": "4.13", "scope": "test"},
+    {"type": "library", "group": "androidx.test", "name": "core", "version": "1.6.1", "scope": "test"},
+    {"type": "library", "group": "androidx.test", "name": "runner", "version": "1.6.2", "scope": "test"},
+    {"type": "library", "group": "org.mockito", "name": "mockito-core", "version": "5.14.2", "scope": "test"}
+  ]
+}
