@@ -1,193 +1,61 @@
-# Bomber Protection - Current System Report
+# SMS Shield (`Bomber_Protection`) — Current System Report
 
-Date: 2026-03-06
-Project: `com.smsshield.bomberprotection`
-
-## 1. Device Matrix (Placeholder / Template)
-
-Status: anonymized placeholder values — update with final target test device details after development is complete.
-
-- Device Brand: `<Device_Brand_Placeholder>` (e.g., `Generic OEM`)
-- Model: `<Device_Model_Placeholder>` (e.g., `Test Device A`)
-- Android Version: `Android 14 (API 34)`
-- OS Layer: `<OS_Layer_Placeholder>` (e.g., `AOSP / OEM Skin`)
-- Security Patch: `<YYYY-MM-DD>`
-- Region: `<Region_Placeholder>`
-- Dual SIM: `<Yes/No>`
-- Carrier: `<Carrier_Placeholder>`
-
-## 2. Default SMS App Proof
-
-Path:
-- Settings
-- Apps
-- Default Apps
-- SMS App
-
-Expected:
-- `SMS Shield (com.smsshield.bomberprotection)`
-
-Current app behavior:
-- `MainActivity` requests SMS role at launch.
-- Full blocking control requires this app to remain default SMS app.
-
-## 3. Real Attack Dataset Format (100+ messages)
-
-Implemented forensic JSON export now includes campaign and decision fields while keeping sender/body.
-
-Example row shape:
-
-```json
-[
-  {
-    "timestamp": "2026-03-06T12:46:02",
-    "sender": "VM-MARUTI-S",
-    "cluster": "VM",
-    "decision": "QUARANTINED",
-    "reason": "template_reuse_rotation",
-    "message_hash": "otp_template_12ab34cd",
-    "campaign_id": "otp_template_12ab34cd_krxg2",
-    "escalation": "ATTACK",
-    "body": "5279 is your OTP to submit your query"
-  }
-]
-```
-
-Masking guidance for shared reports:
-- Phone numbers should be masked, for example `XXXXXX6254`.
-
-## 4. CSV Export Format
-
-Implemented CSV header:
-
-```csv
-timestamp,sender,cluster,decision,reason,message_hash,campaign_id,escalation
-```
-
-Example row:
-
-```csv
-2026-03-06T12:46:02,VM-MARUTI-S,VM,QUARANTINED,cluster_lockdown_traffic,otp_template_12ab34cd,otp_template_12ab34cd_krxg2,LOCKDOWN
-```
-
-## 5. Permission State (Code + Device Check)
-
-Manifest-declared:
-- `RECEIVE_SMS`
-- `READ_SMS`
-- `SEND_SMS`
-- `WRITE_SMS`
-- `READ_CONTACTS`
-- `POST_NOTIFICATIONS`
-
-Runtime/device verification path:
-- Settings
-- Apps
-- SMS Shield
-- Permissions
-
-## 6. Delivery Path Analysis (Device Observation)
-
-You should classify observed OTP visibility as:
-- A) Only SMS inbox
-- B) Notification banner
-- C) Bank/app notifications
-- D) Email
-
-Engineering note:
-- HyperOS can surface vendor-level notification behavior even when SMS delivery is suppressed.
-- Quarantined messages are now logged and can be restored from logs (long press on `QUARANTINED` row).
-
-## 7. Policy Target
-
-Current code default:
-- Strict protection enabled (`strict_policy=true` by default)
-
-Operational profiles:
-- Option A: Play Store compliant (conservative filtering)
-- Option B: Private side-load (full firewall style controls)
-
-Current implementation is aligned closer to Option B for bomber-defense testing.
-
-## 8. Attack Mode UX
-
-Escalation states implemented:
-- `NORMAL`
-- `SUSPICIOUS`
-- `ATTACK`
-- `LOCKDOWN`
-
-Lockdown behavior implemented:
-- During lockdown, only contacts + whitelist are allowed.
-- Lockdown duration is configurable (default 5 minutes via `SettingsStore`).
-
-## 9. Contacts Trust Model
-
-Trusted:
-- Contacts lookup (`READ_CONTACTS` dependent)
-- Manual whitelist entries
-
-Untrusted:
-- Unknown numeric/non-contact senders
-- Rotating enterprise sender campaigns (`[A-Z]{2}-[A-Z0-9]+`)
-- High entropy sender sets
-
-## 10. False Positive Policy
-
-Current default profile:
-- Strict protection (better bomber defense, higher false-positive risk)
-
-Behavioral controls in engine:
-- `BLOCKED` for high-confidence attack patterns
-- `SILENCED` for suspicious bursts
-- `QUARANTINED` for high-risk traffic with restore path
-
-## 11. Why Messages Still Appear (Root Cause Mapping)
-
-Resolved in v2 engine design:
-- Rotating sender IDs: handled through cluster + template + entropy scoring.
-- Enterprise DLT routes: explicitly parsed and scored via enterprise regex.
-- High threshold gap: replaced with adaptive scoring and lower practical trigger points.
-
-Residual real-world caveat:
-- If SMS role is not default, Android delivery pipeline limits interception authority.
-
-## 12. v2 Architecture Status (Implemented)
-
-Implemented layers:
-1. Global rate detection (sliding windows 60s/120s)
-2. Cluster detection (`VM`, `JK`, `BZ`, etc.)
-3. Template similarity via numeric-token-stripped hash
-4. Sender entropy detection
-5. Escalation and lockdown enforcement
-
-Persistence added (Room):
-- `sender_cluster_reputation`
-- `campaign_fingerprint`
-- `attack_logs` extended with `campaignId`
-
-Forensic exports:
-- CSV and JSON include `timestamp`, `sender`, `cluster`, `decision`, `reason`, `message_hash`, `campaign_id`, `escalation`
-
-Dashboard counters:
-- `BLOCKED`, `SILENCED`, `QUARANTINED`, `Attackers`
-
-## 13. Dummy Statistics & Benchmark Metrics (Placeholder)
-
-> [!NOTE]
-> All metrics below are **dummy placeholder statistics** for template/reporting purposes until final end-to-end testing is completed.
-
-| Metric | Dummy Value | Notes |
-| :--- | :--- | :--- |
-| **Total SMS Processed** | `150` | Simulated mixed normal + burst traffic |
-| **`ALLOW`** | `32` | Contacts, whitelisted, and expected OTPs |
-| **`SILENCED`** | `24` | Suspicious bursts muted without quarantine |
-| **`QUARANTINED`** | `68` | High-risk rotating-sender / template-reuse messages |
-| **`BLOCKED`** | `26` | High-confidence attack / lockdown drops |
-| **Unique Sender Clusters** | `6` | e.g., `VM`, `JK`, `BZ` (synthetic) |
-| **Detected Campaigns** | `3` | Grouped via `campaign_id` / `message_hash` |
-| **False Positive Rate (Est.)** | `< 2.0%` | Placeholder target under `strict_policy=true` |
-| **Lockdown Triggers** | `2` | 5-minute default lockdown activations |
+**Package:** `com.smsshield.bomberprotection` (`versionName "3.0.0"`, `versionCode 3`, `minSdk 26`, `targetSdk 34`, Java 17)
+**Privacy Guarantee:** Zero `android.permission.INTERNET` / network permissions; 100% on-device processing.
 
 ---
-This report reflects the codebase state after the v2 rotating-sender defense upgrade in this workspace (with personal device details anonymized and placeholder statistics added).
+
+## 1. Architecture & Modules
+
+```text
+Incoming SMS (SMS_DELIVER) ──► SmsReceiver (goAsync + bounded executor + IO overflow fallback)
+                                 │
+                                 ▼
+                       SmsDeliveryCoordinator (PENDING journal + fail-open recovery)
+                                 │
+                                 ▼
+                       ShieldEngine ──► shield-core (CoreShieldEngine: Pure Java 17)
+                          │                ├─ MessageNormalizer / SenderNormalizer / TemplateHasher
+                          │                ├─ BurstDetector (LRU-bounded) / TemplateAnalyzer / EntropyAnalyzer
+                          │                ├─ CriticalMessageDetector / OtpGroupManager / TrustPolicy
+                          │                └─ DecisionPolicy / EscalationPolicy
+                          ├──► ALLOW ──► SmsInboxWriter (SIM+timestamp dedup) ──► Telephony.Sms.Inbox
+                          └──► QUARANTINED / SILENCED ──► QuarantineCrypto (AES-256-GCM Keystore)
+                                                            └──► Room DB v8 (ShieldDatabase)
+```
+
+- **`shield-core/` (Pure Java 17):** Zero Android framework dependencies; implements detection, normalization, trust/anti-poisoning, call-screening policy, companion notification policy, redaction, and offline replay CLI (`BenchmarkReplayCli`).
+- **`app/` (Android SDK 34):** Room v8 persistence (`ShieldDatabase`), Android Keystore encryption (`QuarantineCrypto`), `SmsReceiver`, `SmsDeliveryCoordinator`, `SmsInboxWriter`, `InboxActivity`, `ConversationActivity`, `ComposeSmsActivity`, `SmsSender`, `HeadlessSmsSendService`, `ShieldCallScreeningService`, `OemSmsNotificationListenerService`, `ShieldTileService`, `RetentionJobService`, `AttackLogActivity` (`FLAG_SECURE`), and `SettingsActivity`.
+
+---
+
+## 2. Operating Modes & Explicit Limitations
+
+| Mode | Capabilities | Limitations |
+| --- | --- | --- |
+| **Full Protection (`ROLE_SMS`)** | Intercepts `SMS_DELIVER`, writes allowed SMS to `Telephony.Sms.Inbox` with `(sender, body, subId, timestampMs)` dedup, quarantines/restores floods, detects critical alerts, sends single/multipart SMS. | **SMS-only:** MMS downloading/filtering (`MmsReceiver` is a `ROLE_SMS` stub) and RCS chats are **unsupported** under zero-`INTERNET` constraints. Outgoing SMS uses default `SmsManager` without per-SIM selection or delivery callbacks. |
+| **Companion Protection** | Preserves user's existing Default SMS app; cancels correlated or Android 15+ multi-sender redacted burst notifications via `OemSmsNotificationListenerService`. | Cannot intercept `SMS_DELIVER` or quarantine raw SMS bodies. |
+| **Call Screening (`ROLE_CALL_SCREENING`)** | Silences or rejects unknown calls during active SMS floods or emergency call lockdown (`ShieldCallScreeningService`). | Requires Android 10+ (API 29+) and user-granted `ROLE_CALL_SCREENING`. |
+
+---
+
+## 3. Security, Quarantine & Data Handling
+
+- **Quarantine Encryption (`QuarantineCrypto`):** Filtered log bodies and `PENDING` delivery journal bodies are encrypted with Android Keystore AES-256-GCM (provider-generated IV) and AAD context binding `(recordType, sender, timestamp)`. Completed journal rows clear plaintext/ciphertext bodies.
+- **Metadata-Only Forensic Exports:** CSV and JSON exports written to `filesDir/exports/` (shared via `FileProvider`, `exported="false"`) redact OTPs, mask phone numbers, neutralize CSV formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`), and **omit raw message bodies**.
+- **Backup & Erasure:** `android:allowBackup="false"` with explicit `data_extraction_rules.xml` and `backup_rules.xml` exclusions for `shield.db*`, preferences, and `exports/`. `PrivacyPolicyManager.wipeAllUserData` cancels retention jobs, deletes the Room database and sidecars, and retires the Keystore key.
+- **Machine Learning:** No production ML classifier is active; detection is deterministic heuristic + adaptive baseline (`shield-core`).
+
+---
+
+## 4. Verified Metrics & Evidence Levels
+
+- **Pure-JVM Unit, Property & Performance Tests (`E3`):** `:shield-core:test :shield-core:jacocoTestReport` **PASSED** (85.7% line coverage, 70.2% branch coverage).
+- **Synthetic Benchmark & Ablation (`E3`, offline replay only):**
+  - Tuning split (145 events, 4 campaigns): `TP=77, FP=0, TN=54, FN=14` (all 14 FNs are intentional `otp_primary_selected` warm-up; 0 missed established-campaign events), Precision `1.0000`, Recall `0.8462`, F1 `0.9167`, Critical `2/2`.
+  - Held-out split (45 events, 2 campaigns): `TP=20, FP=0, TN=18, FN=7` (all 7 warm-up `otp_primary_selected`), Precision `1.0000`, Recall `0.7407`, F1 `0.8511`, Critical `2/2`.
+  - *Caveat:* Synthetic replay metrics do not constitute real-world carrier precision/recall claims.
+- **Physical Device (`E5` partial — Xiaomi `23122PCD1I` / `garnetp_in`, HyperOS `V816`, Android 16 API 36):**
+  - Phase 23 `QuarantineKeystoreDeviceTest` (3 instrumentation tests: Keystore AES-GCM, Room 7→8 migration, local erase) passed under disposable package ID.
+  - Installed `v3.0.0` (`versionCode=3`) verified zero `INTERNET` permission, clean `MainActivity` launch (`WaitTime=1151ms`), `RequestRoleActivity` onboarding, and 0 `AndroidRuntime:E` crashes.
+- **Blocked / Unverified (`E2`/`E3*`/`E4` pending):** Local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`, and Android Emulator (`E4`) are blocked on this host due to missing Android SDK `platforms/android-34` and `emulator` packages. Full interactive SMS-role, call-screening, OEM notification, reboot, and multi-OEM (`Pixel`, `Samsung`, `Oppo`, `Vivo`) tests remain unverified.
