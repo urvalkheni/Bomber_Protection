@@ -6,10 +6,10 @@ import com.smsshield.core.normalization.TemplateHasher;
 import com.smsshield.core.state.SlidingWindow;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -22,10 +22,12 @@ public final class TemplateAnalyzer {
 
     private static final class CanonicalSample {
         final String canonicalText;
+        final Set<String> tokens;
         final long timeMs;
 
-        CanonicalSample(String canonicalText, long timeMs) {
+        CanonicalSample(String canonicalText, Set<String> tokens, long timeMs) {
             this.canonicalText = canonicalText;
+            this.tokens = tokens;
             this.timeMs = timeMs;
         }
     }
@@ -56,7 +58,7 @@ public final class TemplateAnalyzer {
                 if (recentCanonical120.size() >= MAX_RECENT_CANONICAL_TEMPLATES) {
                     recentCanonical120.removeFirst();
                 }
-                recentCanonical120.addLast(new CanonicalSample(canonical, nowMs));
+                recentCanonical120.addLast(new CanonicalSample(canonical, TemplateHasher.tokenize(canonical), nowMs));
             }
         }
 
@@ -65,13 +67,18 @@ public final class TemplateAnalyzer {
 
     public int nearTemplateCount(String rawBody, long nowMs, DetectionConfig config) {
         trimCanonical(nowMs, config.window120sMs);
+        if (config.nearTemplateJaccardThreshold > 1.0d) {
+            return 0;
+        }
         String target = MessageNormalizer.canonicalTemplateText(rawBody);
         if ("empty".equals(target)) {
             return 0;
         }
+        Set<String> targetTokens = TemplateHasher.tokenize(target);
         int matches = 0;
         for (CanonicalSample sample : recentCanonical120) {
-            if (TemplateHasher.jaccardSimilarity(target, sample.canonicalText) >= config.nearTemplateJaccardThreshold) {
+            if (target.equals(sample.canonicalText)
+                || TemplateHasher.jaccardSimilarity(targetTokens, sample.tokens) >= config.nearTemplateJaccardThreshold) {
                 matches++;
             }
         }
@@ -109,26 +116,22 @@ public final class TemplateAnalyzer {
     }
 
     private void trimMaps(long nowMs, long windowMs) {
-        ArrayList<String> emptyTime = new ArrayList<>();
-        for (Map.Entry<String, Deque<Long>> entry : template120.entrySet()) {
+        Iterator<Map.Entry<String, Deque<Long>>> timeIt = template120.entrySet().iterator();
+        while (timeIt.hasNext()) {
+            Map.Entry<String, Deque<Long>> entry = timeIt.next();
             SlidingWindow.trim(entry.getValue(), nowMs, windowMs);
             if (entry.getValue().isEmpty()) {
-                emptyTime.add(entry.getKey());
+                timeIt.remove();
             }
-        }
-        for (String key : emptyTime) {
-            template120.remove(key);
         }
 
-        ArrayList<String> emptySenders = new ArrayList<>();
-        for (Map.Entry<String, Deque<SlidingWindow.SenderEvent>> entry : templateSender120.entrySet()) {
+        Iterator<Map.Entry<String, Deque<SlidingWindow.SenderEvent>>> senderIt = templateSender120.entrySet().iterator();
+        while (senderIt.hasNext()) {
+            Map.Entry<String, Deque<SlidingWindow.SenderEvent>> entry = senderIt.next();
             SlidingWindow.trimSenderEvents(entry.getValue(), nowMs, windowMs);
             if (entry.getValue().isEmpty()) {
-                emptySenders.add(entry.getKey());
+                senderIt.remove();
             }
-        }
-        for (String key : emptySenders) {
-            templateSender120.remove(key);
         }
     }
 }

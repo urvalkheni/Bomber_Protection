@@ -1,6 +1,8 @@
 package com.smsshield.core;
 
 import com.smsshield.core.config.DetectionConfig;
+import com.smsshield.core.detection.BurstDetector;
+import com.smsshield.core.detection.TemplateAnalyzer;
 import com.smsshield.core.engine.CoreShieldEngine;
 import com.smsshield.core.forensics.SensitiveDataRedactor;
 import com.smsshield.core.model.ShieldDecision;
@@ -124,6 +126,22 @@ public class PropertyAndPerformanceRegressionTest {
         }
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
         assertTrue("2,000 events took too long: " + elapsedMs + "ms", elapsedMs < 5_000L);
+    }
+
+    @Test
+    public void burstDetectorAndTemplateAnalyzer_keepCachesBoundedAndAccurate() {
+        BurstDetector burst = new BurstDetector();
+        for (int i = 0; i < 1_000; i++) {
+            burst.consumeUnknownToken("ROTATING-" + i, 1_700_000_000_000L + i * 10L);
+        }
+        assertTrue("unknownSenderBuckets must stay bounded", burst.unknownSenderBucketCount() <= 256);
+
+        TemplateAnalyzer analyzer = new TemplateAnalyzer();
+        DetectionConfig cfg = DetectionConfig.defaults();
+        long now = 1_700_000_000_000L;
+        analyzer.record("grp1", "VM-A", "1234 is your OTP for Portal", now, cfg);
+        analyzer.record("grp2", "VM-B", "5678 is your OTP for Portal", now + 500L, cfg);
+        assertEquals(2, analyzer.nearTemplateCount("9012 is your OTP for Portal", now + 1_000L, cfg));
     }
 
     private static String randomString(Random rng, char[] alphabet, int len) {

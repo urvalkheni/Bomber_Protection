@@ -63,6 +63,30 @@ public final class TemplateHasher {
         }
     }
 
+    public static Set<String> tokenize(String canonical) {
+        if (canonical == null || canonical.isEmpty()) {
+            return java.util.Collections.emptySet();
+        }
+        Set<String> tokens = new HashSet<>();
+        int len = canonical.length();
+        int start = -1;
+        for (int i = 0; i < len; i++) {
+            char c = canonical.charAt(i);
+            if (Character.isWhitespace(c)) {
+                if (start >= 0) {
+                    tokens.add(canonical.substring(start, i));
+                    start = -1;
+                }
+            } else if (start < 0) {
+                start = i;
+            }
+        }
+        if (start >= 0) {
+            tokens.add(canonical.substring(start));
+        }
+        return tokens;
+    }
+
     public static double jaccardSimilarity(String canonicalA, String canonicalB) {
         if (canonicalA == null || canonicalB == null || canonicalA.isEmpty() || canonicalB.isEmpty()) {
             return 0.0d;
@@ -70,14 +94,18 @@ public final class TemplateHasher {
         if (canonicalA.equals(canonicalB)) {
             return 1.0d;
         }
-        Set<String> tokensA = new HashSet<>(Arrays.asList(canonicalA.split("\\s+")));
-        Set<String> tokensB = new HashSet<>(Arrays.asList(canonicalB.split("\\s+")));
-        if (tokensA.isEmpty() || tokensB.isEmpty()) {
+        return jaccardSimilarity(tokenize(canonicalA), tokenize(canonicalB));
+    }
+
+    public static double jaccardSimilarity(Set<String> tokensA, Set<String> tokensB) {
+        if (tokensA == null || tokensB == null || tokensA.isEmpty() || tokensB.isEmpty()) {
             return 0.0d;
         }
+        Set<String> smaller = tokensA.size() <= tokensB.size() ? tokensA : tokensB;
+        Set<String> larger = smaller == tokensA ? tokensB : tokensA;
         int intersection = 0;
-        for (String t : tokensA) {
-            if (tokensB.contains(t)) {
+        for (String t : smaller) {
+            if (larger.contains(t)) {
                 intersection++;
             }
         }

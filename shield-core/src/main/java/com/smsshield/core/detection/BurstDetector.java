@@ -4,9 +4,10 @@ import com.smsshield.core.config.DetectionConfig;
 import com.smsshield.core.state.SlidingWindow;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -14,12 +15,20 @@ import java.util.Map;
  * interarrival timings, burst acceleration, and unknown-sender token buckets.
  */
 public final class BurstDetector {
+    static final int MAX_UNKNOWN_BUCKETS = 256;
+
     private final Deque<Long> global60 = new ArrayDeque<>();
     private final Deque<Long> global120 = new ArrayDeque<>();
     private final Deque<Long> global300 = new ArrayDeque<>();
     private final Map<String, Deque<Long>> cluster60 = new HashMap<>();
     private final Map<String, Deque<Long>> cluster120 = new HashMap<>();
-    private final Map<String, SlidingWindow.TokenBucket> unknownSenderBuckets = new HashMap<>();
+    private final Map<String, SlidingWindow.TokenBucket> unknownSenderBuckets =
+        new LinkedHashMap<String, SlidingWindow.TokenBucket>(MAX_UNKNOWN_BUCKETS, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, SlidingWindow.TokenBucket> eldest) {
+                return size() > MAX_UNKNOWN_BUCKETS;
+            }
+        };
 
     public void record(String cluster, long nowMs, DetectionConfig config) {
         SlidingWindow.pushTime(global60, nowMs, config.window60sMs);
@@ -104,16 +113,18 @@ public final class BurstDetector {
         unknownSenderBuckets.clear();
     }
 
+    public int unknownSenderBucketCount() {
+        return unknownSenderBuckets.size();
+    }
+
     private static void cleanupQueueMap(Map<String, Deque<Long>> map, long nowMs, long windowMs) {
-        ArrayList<String> empty = new ArrayList<>();
-        for (Map.Entry<String, Deque<Long>> entry : map.entrySet()) {
+        Iterator<Map.Entry<String, Deque<Long>>> it = map.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, Deque<Long>> entry = it.next();
             SlidingWindow.trim(entry.getValue(), nowMs, windowMs);
             if (entry.getValue().isEmpty()) {
-                empty.add(entry.getKey());
+                it.remove();
             }
-        }
-        for (String key : empty) {
-            map.remove(key);
         }
     }
 }
