@@ -27,5 +27,5 @@ This matrix explicitly separates **source/JVM verification** from **emulator** a
 
 | Mode | Capabilities | Limitations |
 | :--- | :--- | :--- |
-| **`FULL_DEFAULT_SMS`** | Full `SMS_DELIVER` interception, `Telephony.Sms.Inbox` persistence, quarantine/restore, template/entropy/critical-alert analysis | Requires user to set `SMS Shield` as Default SMS App |
+| **`FULL_DEFAULT_SMS`** | Full `SMS_DELIVER` interception, `Telephony.Sms.Inbox` persistence, quarantine/restore, template/entropy/critical-alert analysis | **SMS-only:** Requires user to set `SMS Shield` as Default SMS App; MMS downloading/filtering and RCS chats are unsupported under zero-`INTERNET` constraints |
 | **`COMPANION_NOTIFICATION`** | Preserves existing SMS app; cancels correlated or multi-sender Android 15+ redacted burst notifications | Cannot intercept `SMS_DELIVER` or quarantine raw SMS bodies; reduced fidelity |

@@ -4,7 +4,7 @@
     <string name="shield_switch">Shield Mode</string>
     <string name="contacts_only_switch">Allow only contacts + whitelist</string>
     <string name="stats_placeholder">Blocked Today: 0</string>
-    <string name="stats_template">Blocked: %1$d\nSilenced: %2$d\nQuarantined: %3$d\nAttackers: %4$d\nEscalation: %5$s\nPanic Mode: %6$s\nDefault SMS App: %7$s\nPermissions: %8$s\nOTP Intent: %9$s</string>
+    <string name="stats_template">Blocked: %1$d\nSilenced: %2$d\nQuarantined: %3$d\nAttackers: %4$d\nEscalation: %5$s\nPanic Mode: %6$s\nDefault SMS App: %7$s\nPermissions: %8$s\nOTP Intent: %9$s\nScope: SMS-only (MMS &amp; RCS are not filtered; use Companion mode to keep your existing app for MMS/RCS)</string>
     <string name="open_logs">Open Attack Logs</string>
     <string name="manage_whitelist">Whitelist Manager</string>
     <string name="expect_otp_button">Expect OTP (2 min)</string>
