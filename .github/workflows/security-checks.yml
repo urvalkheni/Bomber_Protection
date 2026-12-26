@@ -3,7 +3,7 @@ name: Security & Supply Chain Checks
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master", "chore/**", "security/**", "release/**" ]
+    branches: [ "main", "master", "chore/**", "security/**", "release/**", "stabilization/**" ]
   pull_request:
     branches: [ "main", "master" ]
 
