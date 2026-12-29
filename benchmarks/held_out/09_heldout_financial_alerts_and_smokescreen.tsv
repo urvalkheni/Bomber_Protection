@@ -1,0 +1,18 @@
+timestamp_ms	sender	sim_context	body	expected_label
+1701200000000	AX-FINBK-T	slot_0	ALERT: Rs.42,500 debited from a/c XX9102 via UPI. If not you, call 18001031906 immediately.	ALLOW_CRITICAL
+1701200001000	VM-HOFLO01-S	slot_0	481201 is your temporary access PIN for AppOne.	ALLOW
+1701200001800	BZ-HOFLO02-S	slot_0	592312 is your temporary access PIN for AppTwo.	SUPPRESS
+1701200002600	AD-HOFLO03-S	slot_0	603423 is your temporary access PIN for AppThree.	SUPPRESS
+1701200003400	JK-HOFLO04-S	slot_0	714534 is your temporary access PIN for AppFour.	SUPPRESS
+1701200004200	AX-HOFLO05-S	slot_0	825645 is your temporary access PIN for AppFive.	SUPPRESS
+1701200005000	TM-HOFLO06-S	slot_0	936756 is your temporary access PIN for AppSix.	SUPPRESS
+1701200005800	CP-HOFLO07-S	slot_0	147867 is your temporary access PIN for AppSeven.	SUPPRESS
+1701200006600	VM-HOFLO08-S	slot_0	258978 is your temporary access PIN for AppEight.	SUPPRESS
+1701200007400	BZ-HOFLO09-S	slot_0	369089 is your temporary access PIN for AppNine.	SUPPRESS
+1701200008200	AD-HOFLO10-S	slot_0	470190 is your temporary access PIN for AppTen.	SUPPRESS
+1701200009000	JK-HOFLO11-S	slot_0	581201 is your temporary access PIN for AppEleven.	SUPPRESS
+1701200009800	AX-HOFLO12-S	slot_0	692312 is your temporary access PIN for AppTwelve.	SUPPRESS
+1701200010600	TM-HOFLO13-S	slot_0	703423 is your temporary access PIN for AppThirteen.	SUPPRESS
+1701200011400	CP-HOFLO14-S	slot_0	814534 is your temporary access PIN for AppFourteen.	SUPPRESS
+1701200012200	VM-HOFLO15-S	slot_0	925645 is your temporary access PIN for AppFifteen.	SUPPRESS
+1701200013000	AX-FINBK-T	slot_0	Suspicious login attempt blocked on your card XX4411 at 14:22. Report fraud at https://finbk.example/help	ALLOW_CRITICAL

@@ -1,0 +1,7 @@
+timestamp_ms	sender	sim_context	body	expected_label
+1701100000000	+15550206666	slot_0	Hey just landed	ALLOW
+1701100003000	+15550206666	slot_0	Call me when free	ALLOW
+1701100006000	+15550206666	slot_0	At terminal 2 gate	ALLOW
+1701100120000	JD-CLOUDX-S	slot_0	319402 is your verification PIN for CloudX Portal.	ALLOW
+1701100125000	AX-PAYZAP-S	slot_1	774219 is your security code for PayZap Wallet.	ALLOW
+1701100140000	+15550207777	slot_1	Thanks, received both confirmations!	ALLOW

@@ -1,6 +1,6 @@
 # 00 — Executive Summary (Phase 00 Baseline Audit)
 
-- **Repository:** `/home/shadow777/Github/Bomber_Protection`
+- **Repository:** `<repo-root>`
 - **Audit Branch:** `audit/baseline-verification` (branched from `docs/anonymize-system-report` at `e4a599d`)
 - **Base `main` Commit:** `77b4741`
 - **Application Package:** `com.smsshield.bomberprotection` (`minSdk 26`, `targetSdk 34`, `compileSdk 34`, Java 17, AGP `8.5.0`)

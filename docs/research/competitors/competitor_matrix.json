@@ -1,0 +1,218 @@
+{
+  "generated_at": "2026-12-24",
+  "apps": [
+    {
+      "name": "Bomber_Protection",
+      "repo": "urvalkheni/Bomber_Protection",
+      "language": "Java",
+      "stars": 6,
+      "min_sdk": 26,
+      "target_sdk": 34,
+      "interception_model": "default_sms_app_plus_notification_listener",
+      "requires_default_sms_role": true,
+      "has_internet_permission": false,
+      "call_bomb_protection": false,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": false,
+      "unit_test_count": 0,
+      "strengths": [
+        "Digit-stripped SHA-256 template clustering",
+        "Shannon entropy + unique-sender ratio for rotating DLT senders",
+        "4-stage escalation state machine (NORMAL/SUSPICIOUS/ATTACK/LOCKDOWN)",
+        "Primary OTP selection + late override + Expect-OTP intent window",
+        "Room persistence for cluster reputation and campaign fingerprints"
+      ],
+      "gaps": [
+        "SmsReceiver does not insert ALLOWed SMS into Telephony.Sms.Inbox",
+        "OemSmsNotificationListenerService cancels all SMS notifications when Shield is ON",
+        "Sliding windows are in-memory static state (lost on process kill)",
+        "Main-thread Room/Contacts queries in BroadcastReceiver",
+        "No automated unit tests for ShieldEngine"
+      ]
+    },
+    {
+      "name": "SpamBlocker",
+      "repo": "aj3423/SpamBlocker",
+      "language": "Kotlin",
+      "stars": 2068,
+      "license": "MIT",
+      "apk_sha256": "e76326363d3c6383777fc037a8d442d52d242ab15586f44302d387100be09129",
+      "apk_bytes": 8478093,
+      "apk_signing_schemes": ["v3"],
+      "interception_model": "sms_received_plus_call_screening_plus_ipc_service",
+      "requires_default_sms_role": false,
+      "has_internet_permission": true,
+      "call_bomb_protection": true,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": false,
+      "strengths": [
+        "Lockscreen protection blocks even 1st matching OTP/bomb SMS when device is locked",
+        "30s rolling cooldown window in Checker.SmsBomb",
+        "PublicSMSScreeningService IPC for 3rd-party SMS apps",
+        "Full CallScreeningService + CallStateReceiver integration"
+      ],
+      "gaps": [
+        "SmsBomb relies on user-configured regex (defaults to empty string)",
+        "No sender-entropy or template-clustering heuristics"
+      ]
+    },
+    {
+      "name": "SpamBlocker-Extended",
+      "repo": "KerballOne/SpamBlocker-Extended",
+      "language": "Kotlin",
+      "stars": 59,
+      "license": "MIT",
+      "apk_sha256": "163d37d94eecba0cf0f4bed8a0d34c6a99294dfee2b411d4d2c59892c7e06d17",
+      "apk_bytes": 8657822,
+      "apk_signing_schemes": ["v3"],
+      "interception_model": "sms_received_plus_notification_screening_plus_call_screening",
+      "requires_default_sms_role": false,
+      "has_internet_permission": false,
+      "call_bomb_protection": true,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": false,
+      "strengths": [
+        "App & voicemail NotificationListenerService screening with deduplication",
+        "Two-tier rule planning (full checkers vs basic Contact/SpamDB)",
+        "AllowedNotificationAlert (ringtone, vibrate, camera torch flash, wake lock)"
+      ],
+      "gaps": [
+        "Requires user to mute target app notification channels manually"
+      ]
+    },
+    {
+      "name": "RemoveSpammers",
+      "repo": "hdg-agent/RemoveSpammers",
+      "language": "Kotlin",
+      "stars": 0,
+      "license": "MIT",
+      "min_sdk": 29,
+      "target_sdk": 36,
+      "apk_sha256": "458d1e1a160dcd6be99f9878ba791609d1a0b34724ec6d0625693f9981cd77e8",
+      "apk_bytes": 9858145,
+      "apk_signing_schemes": ["v2", "v3"],
+      "interception_model": "sms_received_plus_call_screening",
+      "requires_default_sms_role": false,
+      "has_internet_permission": false,
+      "call_bomb_protection": true,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": false,
+      "strengths": [
+        "Explicit tools:node='remove' for INTERNET and 5 Wi-Fi/network permissions",
+        "CI policy gate (verify_release_artifacts.sh) verifying 0 network permissions in built APK/AAB",
+        "Glance Material 3 home-screen widgets (toggle, stats, recent blocked)"
+      ],
+      "gaps": [
+        "SmsBomb detection logic is identical to upstream SpamBlocker"
+      ]
+    },
+    {
+      "name": "anti-sms-bomb",
+      "repo": "Maadhav/anti-sms-bomb",
+      "language": "Java",
+      "stars": 0,
+      "license": "GPL-3.0",
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "apk_sha256": "88ca332b8d133f79c93fe6908890be564cabb0d2f4e20c7a8c7b465bd54fbfbc",
+      "apk_bytes": 452124,
+      "apk_signing_schemes": ["v2"],
+      "interception_model": "sms_received_plus_notification_listener_with_play_flavor_without_sms",
+      "requires_default_sms_role": false,
+      "has_internet_permission": false,
+      "call_bomb_protection": false,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": true,
+      "strengths": [
+        "Zero external libraries (~452 KB APK)",
+        "NFKC + zero-width strip + non-ASCII digit folding + multi-lang OtpClassifier",
+        "DLT prefix/suffix stripping (Sender.name/key)",
+        "Android 15+ redacted notification fallback (blindRule)",
+        "6s notification clear delay avoiding RAPID_CLEAR_NOTIFICATIONS_BY_LISTENER",
+        "24h auto-escalation to EARLY sensitivity after a flood",
+        "Built-in Practice Flood test"
+      ],
+      "gaps": [
+        "No call-bomb protection",
+        "No fraud-smokescreen detection or reporting shortcuts"
+      ]
+    },
+    {
+      "name": "SMS-Bomb-Shield",
+      "repo": "vishpillai/SMS-Bomb-Shield",
+      "language": "Kotlin",
+      "stars": 0,
+      "license": "Apache-2.0",
+      "min_sdk": 29,
+      "target_sdk": 34,
+      "apk_sha256": "39cc310c1b703b806c2167a93c6f864e464d169d7e87906f9ede86d98a36955c",
+      "apk_bytes": 16998191,
+      "apk_signing_schemes": ["v2"],
+      "interception_model": "sms_received_plus_notification_listener_plus_call_screening",
+      "requires_default_sms_role": false,
+      "has_internet_permission": false,
+      "call_bomb_protection": true,
+      "fraud_smokescreen_alert": true,
+      "android_15_redacted_notif_handling": false,
+      "strengths": [
+        "Fraud-smokescreen alert (SensitiveSmsClassifier detects bank/UPI/SIM-swap during Bomb Mode)",
+        "CallScreeningService + TelecomManager.endCall() fallback (Truecaller-aware)",
+        "42 Indian bank DLT stems/exact IDs allowlist (KnownBanks)",
+        "CSV formula-injection neutralization in EvidenceExporter",
+        "1909 SMS, 1930 Dialer, Sanchar Saathi Chakshu, and Cybercrime.gov.in shortcuts"
+      ],
+      "gaps": [
+        "Simple threshold (>=10 events in 5 min -> 30 min Bomb Mode); no template hashing or entropy",
+        "Cancels all default-SMS-app notifications while Bomb Mode is active"
+      ]
+    },
+    {
+      "name": "AntiBomber",
+      "repo": "KrametDD/antibomber",
+      "language": "Kotlin",
+      "stars": 1,
+      "license": "GPL-3.0",
+      "interception_model": "full_default_sms_mms_client_fossify_fork",
+      "requires_default_sms_role": true,
+      "has_internet_permission": true,
+      "call_bomb_protection": false,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": false,
+      "strengths": [
+        "Forks Fossify Messages 1.10.2 so Default SMS App is a complete daily-driver SMS/MMS client",
+        "Quick Settings TileService (ShieldTileService) for instant toggle",
+        "libphonenumber E.164 normalization + masked logging",
+        "24 Robolectric/JUnit unit tests including receiver & inbox restorer tests"
+      ],
+      "gaps": [
+        "Pure allowlist/blocklist policy — no rate, template, or entropy bomb detection"
+      ]
+    },
+    {
+      "name": "OpenShield",
+      "repo": "rasne-dev/OpenShield",
+      "language": "Kotlin",
+      "stars": 0,
+      "license": "GPL-3.0",
+      "apk_sha256": "4ae6a517014e60a44e2cd4ff8602599f9d5435f2c4908550aa15c4b21e862e69",
+      "apk_bytes": 12166326,
+      "apk_signing_schemes": ["v1", "v2"],
+      "interception_model": "passive_sms_received_observer",
+      "requires_default_sms_role": false,
+      "has_internet_permission": true,
+      "call_bomb_protection": false,
+      "fraud_smokescreen_alert": false,
+      "android_15_redacted_notif_handling": false,
+      "strengths": [
+        "Weighted keyword + URL + IBAN + combo regex scoring",
+        "goAsync() in SmsReceiver for non-blocking background evaluation",
+        "Clean unit tests for RuleEngine and PhoneNumberNormalizer"
+      ],
+      "gaps": [
+        "Cannot suppress inbox delivery or notifications on modern Android",
+        "No SMS bomb rate/burst detection",
+        "Committed openshield-release.jks keystore in repo root (security anti-pattern)"
+      ]
+    }
+  ]
+}
